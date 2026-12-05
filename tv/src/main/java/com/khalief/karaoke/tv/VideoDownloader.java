@@ -71,6 +71,29 @@ import java.util.concurrent.Executors;
  *   bisa hilang karena disconnect, reconnect, atau restart.
  */
 public class VideoDownloader {
+    /** HTTP polos hanya untuk alamat lokal/privat; ke internet wajib HTTPS. */
+    static boolean cleartextAllowed(String host) {
+        if (host == null) return false;
+        if (host.equals("127.0.0.1") || host.equals("localhost") || host.startsWith("127.")) return true;
+        if (host.startsWith("192.168.") || host.startsWith("10.")) return true;
+        if (host.startsWith("172.")) {
+            String[] parts = host.split("\\.");
+            if (parts.length == 4) {
+                try {
+                    int second = Integer.parseInt(parts[1]);
+                    return second >= 16 && second <= 31;
+                } catch (NumberFormatException ignored) {}
+            }
+        }
+        return false;
+    }
+
+    static void requireSecureUrl(java.net.URL url) throws java.io.IOException {
+        if ("http".equals(url.getProtocol()) && !cleartextAllowed(url.getHost())) {
+            throw new java.io.IOException("HTTP polos ke internet ditolak: " + url.getHost());
+        }
+    }
+
 
     private static final String TAG = "VideoDownloader";
 
@@ -475,6 +498,7 @@ public class VideoDownloader {
         HttpURLConnection conn = null;
         try {
             URL url = new URL(urlStr);
+            requireSecureUrl(url);
             conn = (HttpURLConnection) url.openConnection();
             conn.setConnectTimeout(connectMs);
             conn.setReadTimeout(readMs);
@@ -526,6 +550,7 @@ public class VideoDownloader {
         HttpURLConnection conn = null;
         try {
             URL url = new URL(streamUrl);
+            requireSecureUrl(url);
             conn = (HttpURLConnection) url.openConnection();
             conn.setConnectTimeout(10000);
             conn.setReadTimeout(30000);
@@ -542,7 +567,9 @@ public class VideoDownloader {
                 try { tmp.delete(); } catch (Exception ignored) {}
                 offset = 0;
                 conn.disconnect();
-                conn = (HttpURLConnection) new URL(streamUrl).openConnection();
+                java.net.URL retryUrl = new URL(streamUrl);
+                requireSecureUrl(retryUrl);
+                conn = (HttpURLConnection) retryUrl.openConnection();
                 conn.setConnectTimeout(10000);
                 conn.setReadTimeout(30000);
                 conn.setRequestMethod("GET");
@@ -774,7 +801,9 @@ public class VideoDownloader {
 
     /** Koneksi GET buat unduh file (Range opsional). */
     private static HttpURLConnection openDownloadConnection(String urlStr, long offset) throws java.io.IOException {
-        HttpURLConnection conn = (HttpURLConnection) new URL(urlStr).openConnection();
+        java.net.URL checkedUrl = new URL(urlStr);
+        requireSecureUrl(checkedUrl);
+        HttpURLConnection conn = (HttpURLConnection) checkedUrl.openConnection();
         conn.setConnectTimeout(10000);
         conn.setReadTimeout(30000);
         conn.setRequestMethod("GET");

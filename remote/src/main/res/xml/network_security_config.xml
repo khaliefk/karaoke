@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Komunikasi TV dan HP di WiFi rumah memakai HTTP polos ke alamat IP
+     lokal yang berubah-ubah (DHCP), jadi cleartext tidak bisa dimatikan
+     total di sini. Sebagai gantinya: host publik yang dipakai aplikasi
+     dipaksa HTTPS di bawah, dan kode aplikasi menolak HTTP polos ke
+     host non-lokal (lihat cleartextAllowed). -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true" />
+    <domain-config cleartextTrafficPermitted="false">
+        <domain includeSubdomains="true">youtube.com</domain>
+        <domain includeSubdomains="true">googlevideo.com</domain>
+        <domain includeSubdomains="true">ytimg.com</domain>
+        <domain includeSubdomains="true">googleapis.com</domain>
+        <domain includeSubdomains="true">gstatic.com</domain>
+        <domain includeSubdomains="true">github.com</domain>
+        <domain includeSubdomains="true">githubusercontent.com</domain>
+        <domain includeSubdomains="true">yt.chocolatemoo53.com</domain>
+        <domain includeSubdomains="true">invidious.materialio.us</domain>
+    </domain-config>
+</network-security-config>

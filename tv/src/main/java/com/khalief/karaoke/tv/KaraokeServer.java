@@ -192,6 +192,60 @@ public class KaraokeServer {
 
     /** Ganti kode sekarang (dipanggil timer saat idle, dan langsung saat
         HP terakhir putus supaya QR baru langsung tersedia). */
+    /* Batas percobaan auth per alamat IP: 5x gagal berturut-turut
+       mengunci IP itu 60 detik. Tanpa ini perangkat iseng di WiFi yang
+       sama bisa menebak kode 6 digit tanpa henti. */
+    private static final int AUTH_MAX_FAILS = 5;
+    private static final long AUTH_BLOCK_MS = 60000;
+    private static final long AUTH_MIN_GAP_MS = 400;
+    private final ConcurrentHashMap<String, long[]> authFails = new ConcurrentHashMap<>();
+
+    /** true kalau IP ini sedang dikunci atau mencoba terlalu cepat. */
+    synchronized boolean authBlocked(String ip) {
+        long[] st = authFails.get(ip);
+        if (st == null) return false;
+        long now = System.currentTimeMillis();
+        if (now < st[1]) return true;
+        return now - st[2] < AUTH_MIN_GAP_MS;
+    }
+
+    synchronized void authFailed(String ip) {
+        long now = System.currentTimeMillis();
+        long[] st = authFails.get(ip);
+        if (st == null) {
+            st = new long[3];
+            authFails.put(ip, st);
+        }
+        st[0]++;
+        st[2] = now;
+        if (st[0] >= AUTH_MAX_FAILS) {
+            st[0] = 0;
+            st[1] = now + AUTH_BLOCK_MS;
+        }
+    }
+
+    synchronized void authSucceeded(String ip) {
+        authFails.remove(ip);
+    }
+
+    /* Batas laju proxy pencarian: 30 permintaan per menit per IP. */
+    private static final int SEARCH_MAX_PER_MIN = 30;
+    private final ConcurrentHashMap<String, java.util.ArrayDeque<Long>> searchHits =
+            new ConcurrentHashMap<>();
+
+    synchronized boolean searchAllowed(String ip) {
+        long now = System.currentTimeMillis();
+        java.util.ArrayDeque<Long> dq = searchHits.get(ip);
+        if (dq == null) {
+            dq = new java.util.ArrayDeque<>();
+            searchHits.put(ip, dq);
+        }
+        while (!dq.isEmpty() && now - dq.peekFirst() > 60000) dq.pollFirst();
+        if (dq.size() >= SEARCH_MAX_PER_MIN) return false;
+        dq.addLast(now);
+        return true;
+    }
+
     public synchronized void rotateCodeNow() {
         prevCode = code;
         prevCodeUntil = System.currentTimeMillis() + CODE_GRACE_MS;
@@ -227,11 +281,43 @@ public class KaraokeServer {
         return "http://" + ip + ":" + p + "/?mode=phone&code=" + code;
     }
 
-    public String infoJson() {
+    /** Info buat halaman web dan aplikasi remote. Kode pairing dan IP
+        hanya disertakan untuk pemanggil dari TV itu sendiri (loopback):
+        kode itu rahasia yang hanya boleh terlihat di layar TV. Klien di
+        jaringan lokal cuma menerima port WS dan status koneksi. */
+    public String infoJson(boolean includeCode) {
         int wp = wsPort > 0 ? wsPort : WS_PORT;
-        return "{\"code\":\"" + code + "\",\"ip\":\"" + ip + "\",\"wsPort\":" + wp
-                + ",\"phoneConnected\":" + isPhoneConnected()
-                + ",\"codeExpiresIn\":" + getCodeExpiresIn() + "}";
+        StringBuilder b = new StringBuilder("{");
+        if (includeCode) {
+            b.append("\"code\":\"").append(code).append("\",\"ip\":\"").append(ip).append("\",");
+        }
+        b.append("\"wsPort\":").append(wp)
+                .append(",\"phoneConnected\":").append(isPhoneConnected())
+                .append(",\"codeExpiresIn\":").append(getCodeExpiresIn()).append("}");
+        return b.toString();
+    }
+
+    static boolean isLoopback(String ip) {
+        return ip != null && (ip.equals("127.0.0.1") || ip.equals("::1")
+                || ip.startsWith("127.") || ip.equals("0:0:0:0:0:0:0:1"));
+    }
+
+    /** Host tujuan boleh HTTP polos hanya kalau alamat lokal/privat.
+        Ke internet wajib HTTPS. */
+    static boolean cleartextAllowed(String host) {
+        if (host == null) return false;
+        if (isLoopback(host) || host.equals("localhost")) return true;
+        if (host.startsWith("192.168.") || host.startsWith("10.")) return true;
+        if (host.startsWith("172.")) {
+            String[] p = host.split("\\.");
+            if (p.length == 4) {
+                try {
+                    int second = Integer.parseInt(p[1]);
+                    return second >= 16 && second <= 31;
+                } catch (NumberFormatException ignored) {}
+            }
+        }
+        return false;
     }
 
     /* ---------- HTTP ---------- */
@@ -261,6 +347,12 @@ public class KaraokeServer {
                 return serveAsset("style.css", "text/css");
             }
             if (uri.equals("/qr.png")) {
+                /* QR berisi alamat + kode pairing: hanya untuk layar TV
+                   sendiri, bukan untuk perangkat lain di WiFi. */
+                if (!isLoopback(session.getRemoteIpAddress())) {
+                    return newFixedLengthResponse(Response.Status.FORBIDDEN,
+                            "text/plain", "forbidden");
+                }
                 try {
                     byte[] png = qr.getQrPng();
                     return newFixedLengthResponse(Response.Status.OK, "image/png",
@@ -275,9 +367,14 @@ public class KaraokeServer {
             }
             if (uri.equals("/api/info")) {
                 return newFixedLengthResponse(Response.Status.OK,
-                        "application/json", parent.infoJson());
+                        "application/json",
+                        parent.infoJson(isLoopback(session.getRemoteIpAddress())));
             }
             if (uri.equals("/api/search")) {
+                if (!parent.searchAllowed(session.getRemoteIpAddress())) {
+                    return newFixedLengthResponse(Response.Status.TOO_MANY_REQUESTS,
+                            "application/json", "[]");
+                }
                 return searchProxy(session);
             }
             return newFixedLengthResponse(Response.Status.NOT_FOUND, "text/plain", "not found");
@@ -334,6 +431,9 @@ public class KaraokeServer {
             java.net.HttpURLConnection conn = null;
             try {
                 java.net.URL url = new java.net.URL(urlStr);
+                if ("http".equals(url.getProtocol()) && !cleartextAllowed(url.getHost())) {
+                    return null;
+                }
                 conn = (java.net.HttpURLConnection) url.openConnection();
                 conn.setConnectTimeout(3000);
                 conn.setReadTimeout(5000);
@@ -422,6 +522,14 @@ public class KaraokeServer {
             }
         }
 
+        private static String remoteIp(WebSocket conn) {
+            try {
+                java.net.InetSocketAddress a = conn.getRemoteSocketAddress();
+                if (a != null && a.getAddress() != null) return a.getAddress().getHostAddress();
+            } catch (Exception ignored) {}
+            return "";
+        }
+
         @Override
         public void onOpen(WebSocket conn, ClientHandshake handshake) {
             // klien wajib kirim {type:"auth", ...} dulu, kalau tidak pesannya dibuang
@@ -458,15 +566,29 @@ public class KaraokeServer {
                     return;
                 }
                 String role = jsonField(message, "role");
+                String remoteIp = remoteIp(conn);
                 if ("tv".equals(role)) {
+                    /* Peran TV hanya untuk halaman TV di perangkat ini
+                       sendiri. Tanpa pemeriksaan ini, perangkat lain di
+                       WiFi bisa mengaku sebagai TV dan mengendalikan
+                       pemutaran tanpa kode pairing. */
+                    if (!isLoopback(remoteIp)) {
+                        conn.close(4001, "tv role is local only");
+                        return;
+                    }
                     authed.add(conn);
                     roles.put(conn, "tv");
                     conn.send("{\"type\":\"hello\",\"ok\":true}");
                     return;
                 }
                 if ("phone".equals(role)) {
+                    if (parent.authBlocked(remoteIp)) {
+                        conn.close(4001, "too many attempts");
+                        return;
+                    }
                     String got = jsonField(message, "code");
                     if (parent.checkCode(got)) {
+                        parent.authSucceeded(remoteIp);
                         authed.add(conn);
                         roles.put(conn, "phone");
                         if (Boolean.TRUE.equals(jsonBool(message, "mic"))) {
@@ -485,6 +607,7 @@ public class KaraokeServer {
                         parent.phoneConnected();
                         conn.send("{\"type\":\"hello\",\"ok\":true}");
                     } else {
+                        parent.authFailed(remoteIp);
                         conn.close(4001, "bad code");
                     }
                     return;
