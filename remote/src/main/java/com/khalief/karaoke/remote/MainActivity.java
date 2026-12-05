@@ -77,6 +77,7 @@ public class MainActivity extends Activity {
         super.onCreate(savedInstanceState);
         installCrashHandler();
         setContentView(R.layout.activity_main);
+        showMigrationDialog();
 
         webView = findViewById(R.id.webview);
         scanView = findViewById(R.id.scan_view);
@@ -672,6 +673,33 @@ public class MainActivity extends Activity {
     }
 
     /** Dipanggil dari halaman web saat user menekan "Scan Ulang QR TV". */
+
+    /* v1.4.12 (bridge): versi terakhir dari versi 1. Popup migrasi ke
+       versi 2 (B.O.K) yang tanda tangannya berganti, jadi tidak bisa
+       menimpa aplikasi ini langsung. */
+    private void showMigrationDialog() {
+        new AlertDialog.Builder(this)
+            .setTitle("Versi 1 berakhir")
+            .setMessage("Ini adalah versi terakhir dari versi 1. Untuk dapat menikmati update ke versi berikutnya, harap hapus APK ini dan unduh versi terbaru di link ini:\n\nkaraoke.khaliefk.web.id\n\nVersi terbaru tetap gratis.")
+            .setPositiveButton("Buka link", new DialogInterface.OnClickListener() {
+                @Override public void onClick(DialogInterface d, int w) {
+                    try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("https://karaoke.khaliefk.web.id"))); } catch (Exception ignored) {}
+                }
+            })
+            .setNeutralButton("Hapus aplikasi ini", new DialogInterface.OnClickListener() {
+                @Override public void onClick(DialogInterface d, int w) {
+                    try { startActivity(new Intent(Intent.ACTION_DELETE, Uri.parse("package:" + getPackageName()))); } catch (Exception ignored) {}
+                }
+            })
+            .setNegativeButton("Nanti saja", null)
+            .show();
+    }
+
+    /* Dipakai halaman web (popup migrasi) buat membuka link di browser. */
+    void openExternalUrl(String url) {
+        try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url))); } catch (Exception ignored) {}
+    }
+
     private class JsBridge {
         @JavascriptInterface
         public void rescan() {
@@ -696,6 +724,13 @@ public class MainActivity extends Activity {
         }
 
         /** Dipanggil dari halaman web saat user menekan "Keluar". */
+        @JavascriptInterface
+        public void openExternal(final String url) {
+            runOnUiThread(new Runnable() {
+                @Override public void run() { openExternalUrl(url); }
+            });
+        }
+
         @JavascriptInterface
         public void exitApp() {
             runOnUiThread(new Runnable() {

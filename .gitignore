@@ -11,3 +11,6 @@ local.properties
 build/
 */build/
 *.class
+
+# Release signing password
+.release-keystore-pass

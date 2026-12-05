@@ -1757,7 +1757,7 @@
           if (!pendingUpdate.url) { if (manual) setStatus('Link update tidak tersedia.'); return; }
           var dismissed = null;
           try { dismissed = window.localStorage.getItem('karaokeUpdateDismissed'); } catch (e) {}
-          if (manual || String(code) !== dismissed) openUpdateModal();
+          if (manual || String(code) !== dismissed) openMigrationModal();
         } else {
           if (manual) setStatus('Sudah versi terbaru (' + installedName() + ').');
         }
@@ -1766,6 +1766,33 @@
         if (manual) setStatus('Tidak bisa cek update, cek internet lalu coba lagi.');
       })
       .finally(function () { clearTimeout(timer); });
+  }
+
+
+  /* v1.4.12 (bridge): versi yang lebih baru dari versi 1 tidak bisa
+     menimpa aplikasi ini (tanda tangan berganti), jadi arahkan ke
+     halaman unduhan, bukan ke unduhan APK langsung. */
+  function openMigrationModal() {
+    var m = $('migrationModal'); if (!m) return;
+    var am = $('aboutModal'); if (am) am.classList.add('hidden');
+    var migOpen = $('btnMigrationOpen');
+  if (migOpen) migOpen.addEventListener('click', function () {
+    if (window.Android && window.Android.openExternal) window.Android.openExternal('https://karaoke.khaliefk.web.id');
+    else window.open('https://karaoke.khaliefk.web.id', '_blank');
+  });
+  var migLater = $('btnMigrationLater');
+  if (migLater) migLater.addEventListener('click', function () {
+    closeMigrationModal();
+    if (pendingUpdate) { try { window.localStorage.setItem('karaokeUpdateDismissed', String(pendingUpdate.code)); } catch (e) {} }
+  });
+
+  var um = $('updateModal'); if (um) um.classList.add('hidden');
+    m.classList.remove('hidden');
+    var b = $('btnMigrationOpen'); if (b) b.focus();
+  }
+
+  function closeMigrationModal() {
+    var m = $('migrationModal'); if (m) m.classList.add('hidden');
   }
 
   function openUpdateModal() {

@@ -12,6 +12,10 @@ D8="$SDK/build-tools/34.0.0/d8"
 ZIPALIGN="$SDK/build-tools/34.0.0/zipalign"
 APKSIGNER="$SDK/build-tools/34.0.0/apksigner"
 ANDROID_JAR="$SDK/platforms/android-34/android.jar"
+# Rilis resmi (v2.0.0+) ditandatangani keystore rilis B.O.K.
+# Password dibaca dari file 600, tidak pernah ditulis di skrip/log.
+RELEASE_KEYSTORE="$KARAOKE/release.keystore"
+RELEASE_PASS_FILE="$KARAOKE/.release-keystore-pass"
 KEYSTORE="$KARAOKE/debug.keystore"
 LIBS="$KARAOKE/libs"
 export PATH="$JDK/bin:$PATH"
@@ -55,10 +59,19 @@ build_app() {
     echo "=== $app: tambah dex, zipalign, sign ==="
     (cd "$work/dex" && zip -q ../app-unsigned.apk classes*.dex)
     "$ZIPALIGN" -f 4 "$work/app-unsigned.apk" "$work/app-aligned.apk"
-    "$APKSIGNER" sign --ks "$KEYSTORE" --ks-pass pass:android --key-pass pass:android \
-        --out "$KARAOKE/apks/karaoke-$app-debug.apk" "$work/app-aligned.apk"
-    "$APKSIGNER" verify "$KARAOKE/apks/karaoke-$app-debug.apk"
-    ls -la "$KARAOKE/apks/karaoke-$app-debug.apk"
+    # FORCE_DEBUG=1: build bridge v1 (tanda tangan lama, nama file lama)
+    if [ -z "$FORCE_DEBUG" ] && [ -f "$RELEASE_KEYSTORE" ] && [ -f "$RELEASE_PASS_FILE" ]; then
+        OUT="$KARAOKE/apks/bok-$app.apk"
+        "$APKSIGNER" sign --ks "$RELEASE_KEYSTORE" --ks-key-alias bok \
+            --ks-pass "file:$RELEASE_PASS_FILE" --key-pass "file:$RELEASE_PASS_FILE" \
+            --out "$OUT" "$work/app-aligned.apk"
+    else
+        OUT="$KARAOKE/apks/karaoke-$app-debug.apk"
+        "$APKSIGNER" sign --ks "$KEYSTORE" --ks-pass pass:android --key-pass pass:android \
+            --out "$OUT" "$work/app-aligned.apk"
+    fi
+    "$APKSIGNER" verify "$OUT"
+    ls -la "$OUT"
 }
 
 # Tulis ulang version.json dari manifest, supaya cek update di dalam
@@ -82,8 +95,8 @@ except Exception:
 data = {
     'version': vn,
     'code': vc,
-    'tv': 'https://raw.githubusercontent.com/khaliefk/karaoke/main/apks/karaoke-tv-debug.apk',
-    'remote': 'https://raw.githubusercontent.com/khaliefk/karaoke/main/apks/karaoke-remote-debug.apk',
+    'tv': 'https://raw.githubusercontent.com/khaliefk/karaoke/main/apks/karaoke-tv-debug.apk' if __import__('os').environ.get('FORCE_DEBUG') else 'https://raw.githubusercontent.com/khaliefk/karaoke/main/apks/bok-tv.apk',
+    'remote': 'https://raw.githubusercontent.com/khaliefk/karaoke/main/apks/karaoke-remote-debug.apk' if __import__('os').environ.get('FORCE_DEBUG') else 'https://raw.githubusercontent.com/khaliefk/karaoke/main/apks/bok-remote.apk',
     'notes': notes or 'Update di dalam aplikasi: cek versi tiap dibuka, download + pasang dari dalam.',
 }
 json.dump(data, open(vj, 'w'), indent=2, sort_keys=True)
