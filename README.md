@@ -1,5 +1,7 @@
 <div align="center">
 
+<img src="docs/icon.png" alt="Ikon B.O.K" width="120">
+
 # B.O.K (Best Of Karaoke)
 
 ### B.O.K TV + B.O.K Remote
