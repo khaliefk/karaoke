@@ -1,18 +1,18 @@
-# Karaoke: Karaoke for TV + Karaoke Remote
+# B.O.K (Best Of Karaoke): B.O.K TV + B.O.K Remote
 
 Dua aplikasi Android untuk karaoke di rumah. TV menampilkan video dan suara. HP jadi remote.
 
-- **Karaoke for TV** (`com.khalief.karaoke.tv`): layar display di TV. Video karaoke YouTube tampil fullscreen, suara keluar dari TV. Tidak ada menu di TV, cuma layar tunggu berisi QR dan kode 6 digit.
-- **Karaoke Remote** (`com.khalief.karaoke.remote`): remote di HP. Cari lagu, pilih lagu, antrean, putar, jeda, lanjut, sebelumnya, berikutnya, putar ulang, dan volume. HP tidak memutar suara atau video sama sekali, semua suara dan video hanya di TV.
+- **B.O.K TV** (`com.khalief.karaoke.tv`): layar display di TV. Video karaoke YouTube tampil fullscreen, suara keluar dari TV. Tidak ada menu di TV, cuma layar tunggu berisi QR dan kode 6 digit.
+- **B.O.K Remote** (`com.khalief.karaoke.remote`): remote di HP. Cari lagu, pilih lagu, antrean, putar, jeda, lanjut, sebelumnya, berikutnya, putar ulang, dan volume. HP tidak memutar suara atau video sama sekali, semua suara dan video hanya di TV.
 
 ## APK
 
 File jadi ada di `apks/`:
 
-- `karaoke-tv-debug.apk` (329 KB) - pasang di TV
-- `karaoke-remote-debug.apk` (249 KB) - pasang di HP
+- `bok-tv.apk` (1.025 KB) - pasang di TV
+- `bok-remote.apk` (357 KB) - pasang di HP
 
-Keduanya debug build, sudah ditandatangani dengan keystore debug (`debug.keystore`).
+Versi 2.0.0 ditandatangani keystore rilis resmi. Versi 2 tidak bisa menimpa versi 1 karena tanda tangannya berbeda. Pengguna versi 1 hapus aplikasi lama dulu, lalu pasang B.O.K. Lagu hasil unduhan di TV ikut terhapus saat aplikasi lama dihapus.
 
 ## Cara pasang
 
@@ -26,13 +26,15 @@ Salin APK ke perangkat lewat USB, file manager, atau kirim dari HP ke TV lewat a
 ## Cara pakai
 
 1. HP dan TV harus di WiFi yang sama. TV juga butuh internet, karena video diambil dari YouTube.
-2. Buka **Karaoke for TV** di TV. Layar tunggu muncul berisi QR besar dan kode 6 digit.
-3. Buka **Karaoke Remote** di HP. Izinkan kamera kalau diminta, lalu arahkan kamera ke QR di TV.
+2. Buka **B.O.K TV** di TV. Layar tunggu muncul berisi QR besar dan kode 6 digit.
+3. Buka **B.O.K Remote** di HP. Izinkan kamera kalau diminta, lalu arahkan kamera ke QR di TV.
 4. Setelah terhubung, ketik judul lagu di kolom pencarian, lalu ketuk lagu untuk langsung diputar, atau ketuk tombol + untuk masuk antrean.
 5. Kontrol lagu yang sedang jalan dari HP: jeda, lanjut, sebelumnya, berikutnya, putar ulang, dan geser volume. Antrean bisa dihapus satu-satu atau dibersihkan sekaligus.
 6. Kalau koneksi putus atau ganti TV, ketuk "Scan Ulang QR TV" di HP.
 
 Pencarian lagu tidak pakai API key. Aplikasi mencoba instance Invidious lalu Piped secara berantai sampai ada yang menjawab. Kalau semua gagal, muncul pesan "pencarian gagal, cek internet / coba lagi". Coba lagi beberapa detik kemudian.
+
+Kode pairing hanya bisa dibaca layar TV sendiri. Perangkat lain di WiFi yang sama tidak bisa mengambilnya lewat jaringan, dan kode salah 5 kali mengunci perangkat itu 60 detik.
 
 ## Cara kerja
 
@@ -46,11 +48,12 @@ Gradle tidak bisa jalan di VM ini. Sandbox memblokir koneksi TCP antar proses Ja
 ./build.sh
 ```
 
+Hasilnya build rilis `apks/bok-tv.apk` dan `apks/bok-remote.apk`, ditandatangani keystore rilis. `FORCE_DEBUG=1 ./build.sh` menghasilkan build bridge versi 1 (`apks/karaoke-tv-debug.apk` dan `apks/karaoke-remote-debug.apk`) untuk pengguna lama.
+
 Yang dibutuhkan: JDK 17 di `~/.local/jdk17` dan Android SDK (platform 34 + build-tools 34.0.0) di `~/.local/android-sdk`. Library ada di `libs/` (NanoHTTPD, Java-WebSocket, SLF4J, ZXing core). Hasil build masuk ke `apks/`.
 
-## Assets
+## Unduh
 
-Unduh APK jadi di sini:
-
-- [Karaoke for TV (karaoke-tv-debug.apk)](https://raw.githubusercontent.com/khaliefk/karaoke/main/apks/karaoke-tv-debug.apk) — pasang di TV
-- [Karaoke Remote (karaoke-remote-debug.apk)](https://raw.githubusercontent.com/khaliefk/karaoke/main/apks/karaoke-remote-debug.apk) — pasang di HP
+- [B.O.K 2.0.0 di GitHub Releases](https://github.com/khaliefk/karaoke/releases/tag/v2.0.0) - bok-tv.apk untuk TV, bok-remote.apk untuk HP
+- [karaoke.khaliefk.web.id](https://karaoke.khaliefk.web.id) - halaman unduhan resmi
+- [v1.4.12](https://github.com/khaliefk/karaoke/releases/tag/v1.4.12) - versi terakhir dari versi 1, untuk pengguna lama yang belum pindah
