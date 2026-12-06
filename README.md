@@ -57,3 +57,7 @@ Yang dibutuhkan: JDK 17 di `~/.local/jdk17` dan Android SDK (platform 34 + build
 - [B.O.K 2.0.0 di GitHub Releases](https://github.com/khaliefk/karaoke/releases/tag/v2.0.0) - bok-tv.apk untuk TV, bok-remote.apk untuk HP
 - [karaoke.khaliefk.web.id](https://karaoke.khaliefk.web.id) - halaman unduhan resmi
 - [v1.4.12](https://github.com/khaliefk/karaoke/releases/tag/v1.4.12) - versi terakhir dari versi 1, untuk pengguna lama yang belum pindah
+
+## Lisensi
+
+MIT. Bebas dipakai, diubah, dan disebar ulang, asalkan mencantumkan nama pemegang hak cipta dan teks lisensinya. Rincian ada di file `LICENSE`.
