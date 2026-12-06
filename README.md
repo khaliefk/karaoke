@@ -1,9 +1,15 @@
-# B.O.K (Best Of Karaoke): B.O.K TV + B.O.K Remote
+<div align="center">
+
+# B.O.K (Best Of Karaoke)
+
+### B.O.K TV + B.O.K Remote
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Versi](https://img.shields.io/badge/Versi-2.0.0-brightgreen.svg)](https://github.com/khaliefk/karaoke/releases/tag/v2.0.0)
 [![Platform](https://img.shields.io/badge/Platform-Android%20TV%20%2B%20Android-blue.svg)](https://karaoke.khaliefk.web.id)
 [![Unduh](https://img.shields.io/badge/Unduh-karaoke.khaliefk.web.id-orange.svg)](https://karaoke.khaliefk.web.id)
+
+</div>
 
 Dua aplikasi Android untuk karaoke di rumah. TV menampilkan video dan suara. HP jadi remote.
 
