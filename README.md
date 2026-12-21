@@ -7,7 +7,7 @@
 ### B.O.K TV + B.O.K Remote
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![Versi](https://img.shields.io/badge/Versi-2.0.0-brightgreen.svg)](https://github.com/khaliefk/karaoke/releases/tag/v2.0.0)
+[![Versi](https://img.shields.io/badge/Versi-2.0.1-brightgreen.svg)](https://github.com/khaliefk/karaoke/releases/tag/v2.0.1)
 [![Platform](https://img.shields.io/badge/Platform-Android%20TV%20%2B%20Android-blue.svg)](https://karaoke.khaliefk.web.id)
 [![Unduh](https://img.shields.io/badge/Unduh-karaoke.khaliefk.web.id-orange.svg)](https://karaoke.khaliefk.web.id)
 
@@ -22,10 +22,10 @@ Dua aplikasi Android untuk karaoke di rumah. TV menampilkan video dan suara. HP 
 
 File jadi ada di `apks/`:
 
-- `bok-tv.apk` (1.025 KB) - pasang di TV
-- `bok-remote.apk` (357 KB) - pasang di HP
+- `bok-tv.apk` (1.053.976 byte) - pasang di TV
+- `bok-remote.apk` (374.200 byte) - pasang di HP
 
-Versi 2.0.0 ditandatangani keystore rilis resmi. Versi 2 tidak bisa menimpa versi 1 karena tanda tangannya berbeda. Pengguna versi 1 hapus aplikasi lama dulu, lalu pasang B.O.K. Lagu hasil unduhan di TV ikut terhapus saat aplikasi lama dihapus.
+Versi 2.0.1 ditandatangani keystore rilis resmi. Versi 2 tidak bisa menimpa versi 1 karena tanda tangannya berbeda. Pengguna versi 1 hapus aplikasi lama dulu, lalu pasang B.O.K. Lagu hasil unduhan di TV ikut terhapus saat aplikasi lama dihapus.
 
 ## Cara pasang
 
@@ -67,7 +67,7 @@ Yang dibutuhkan: JDK 17 di `~/.local/jdk17` dan Android SDK (platform 34 + build
 
 ## Unduh
 
-- [B.O.K 2.0.0 di GitHub Releases](https://github.com/khaliefk/karaoke/releases/tag/v2.0.0) - bok-tv.apk untuk TV, bok-remote.apk untuk HP
+- [B.O.K 2.0.1 di GitHub Releases](https://github.com/khaliefk/karaoke/releases/tag/v2.0.1) - bok-tv.apk untuk TV, bok-remote.apk untuk HP
 - [karaoke.khaliefk.web.id](https://karaoke.khaliefk.web.id) - halaman unduhan resmi
 - [v1.4.12](https://github.com/khaliefk/karaoke/releases/tag/v1.4.12) - versi terakhir dari versi 1, untuk pengguna lama yang belum pindah
 

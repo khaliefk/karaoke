@@ -49,10 +49,10 @@ public final class ThemeHelper {
 
     /* Warna layar pilihan, sepasang gelap/terang. Hijau tombol
        (#16A34A) sama di kedua tema. */
-    public static int bg(boolean dark) { return dark ? 0xFF111111 : 0xFFF4F4F5; }
-    public static int text(boolean dark) { return dark ? 0xFFFFFFFF : 0xFF171717; }
-    public static int muted(boolean dark) { return dark ? 0xFFAAAAAA : 0xFF71717A; }
-    public static int hint(boolean dark) { return dark ? 0xFF888888 : 0xFFA1A1AA; }
-    public static int ghostBtn(boolean dark) { return dark ? 0xFF262626 : 0xFFE4E4E7; }
-    public static int ghostBtnText(boolean dark) { return dark ? 0xFFFFFFFF : 0xFF171717; }
+    public static int bg(boolean dark) { return dark ? 0xFF070B09 : 0xFFEEF3F0; }
+    public static int text(boolean dark) { return dark ? 0xFFF4F7F5 : 0xFF14201A; }
+    public static int muted(boolean dark) { return dark ? 0xFF9DB3A6 : 0xFF5B6F63; }
+    public static int hint(boolean dark) { return dark ? 0xFF6D8274 : 0xFF8BA195; }
+    public static int ghostBtn(boolean dark) { return dark ? 0xFF18241C : 0xFFE9F0EB; }
+    public static int ghostBtnText(boolean dark) { return dark ? 0xFFF4F7F5 : 0xFF14201A; }
 }

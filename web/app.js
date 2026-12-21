@@ -10,10 +10,38 @@
   var WS_PORT = 8081;
   /* Versi aplikasi — UBAH BARENG android:versionName di kedua
      AndroidManifest.xml (tv + remote) tiap kali rilis baru. */
-  var APP_VERSION = '1.4.10';
+  var APP_VERSION = '2.0.1';
   document.body.classList.add(MODE === 'tv' ? 'mode-tv' : 'mode-phone');
 
   function $(id) { return document.getElementById(id); }
+
+  /* Ikon SVG inline digambar sendiri (21 Des 2026). Dulu ikon berupa
+     glyph Unicode (prev/play/unduh/hapus/mic/dll) yang tampil sebagai
+     kotak tofu berisi angka heksadesimal di font yang tidak punya
+     glyph-nya. SVG ikut currentColor: mati redup, aktif/ditekan
+     cahaya hijau glow mengikuti bentuk ikon, tanpa background. */
+  var ICON_PATHS = {
+    mic: '<rect x="9" y="2.5" width="6" height="11" rx="3"/><path d="M5.5 10.5a6.5 6.5 0 0 0 13 0"/><path d="M12 17v4"/><path d="M8.5 21h7"/>',
+    close: '<path d="M6 6l12 12M18 6L6 18"/>',
+    play: '<path d="M8 5.5v13l11-6.5z" fill="currentColor" stroke="none"/>',
+    pause: '<rect x="6.5" y="5" width="4" height="14" rx="1" fill="currentColor" stroke="none"/><rect x="13.5" y="5" width="4" height="14" rx="1" fill="currentColor" stroke="none"/>',
+    plus: '<path d="M12 5v14M5 12h14"/>',
+    download: '<path d="M12 4v11"/><path d="m6.5 10.5 5.5 5.5 5.5-5.5"/><path d="M4.5 20h15"/>',
+    loader: '<path d="M12 3a9 9 0 1 0 9 9"/>',
+    check: '<path d="m5 12.5 4.5 4.5L19 7.5"/>',
+    theme: '<path d="M5 7h9M18 7h1M5 17h3M12 17h7"/><circle cx="16" cy="7" r="2.2"/><circle cx="10" cy="17" r="2.2"/>'
+  };
+  function icon(name, cls) {
+    return '<svg class="ic' + (cls ? ' ' + cls : '') + '" viewBox="0 0 24 24" fill="none" ' +
+      'stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ' +
+      'aria-hidden="true">' + (ICON_PATHS[name] || '') + '</svg>';
+  }
+  function setNowTitle(title) {
+    var nt = $('nowTitle'); if (!nt) return;
+    nt.innerHTML = icon('play');
+    var sp = document.createElement('span'); sp.textContent = title || '';
+    nt.appendChild(sp);
+  }
   function fmt(sec) {
     sec = Math.max(0, Math.floor(sec || 0));
     var m = Math.floor(sec / 60), s = sec % 60;
@@ -76,14 +104,14 @@
     document.body.classList.toggle('theme-light', !themeIsDark());
     var label = themeMode === 'system' ? 'Sistem' : themeMode === 'dark' ? 'Gelap' : 'Terang';
     var b = $('btnTheme');
-    if (b) b.textContent = '🎨 ' + label;
+    if (b) b.innerHTML = icon('theme') + '<span>Tema: ' + label + '</span>';
     var opts = document.querySelectorAll('.theme-opt');
     for (var i = 0; i < opts.length; i++) {
       var o = opts[i];
       var on = o.getAttribute('data-theme-opt') === themeMode;
       o.classList.toggle('active', on);
       var c = o.querySelector('.theme-check');
-      if (c) c.textContent = on ? ' ✓' : '';
+      if (c) c.innerHTML = on ? icon('check') : '';
     }
   }
   function setTheme(mode) {
@@ -201,7 +229,8 @@
     setConn(false, 'Terputus dari TV. Scan ulang QR untuk sambung lagi.');
     var d = $('btnDisconnect'); if (d) d.classList.add('hidden');
     var b = $('btnRescan'); if (b) b.classList.remove('hidden');
-    var card = $('npCard'); if (card) card.classList.add('hidden');
+    var card = $('npCard');
+    var homeEmpty = $('homeEmpty'); if (card) card.classList.add('hidden');
     /* v1.4.1: jangan kosongkan daftar, tampilkan playlist tersimpan
        supaya user bisa kirim ulang begitu sambung lagi. */
     renderPlaylist();
@@ -310,6 +339,10 @@
     var b = localBridge();
     if (b) { try { localSemi = b.localTranspose(n) | 0; } catch (e) {} }
     updateLocalUi();
+    if (localPlaying) {
+      var nx = $('nextTitle');
+      if (nx) nx.textContent = 'File lokal · nada ' + fmtSemi(localSemi);
+    }
     broadcast();
   }
   function stopLocal() {
@@ -407,13 +440,13 @@
       if (localDelTimer) clearTimeout(localDelTimer);
       localDelTimer = setTimeout(function () {
         localDelArmed = false;
-        if (btn) btn.textContent = '🗑 Hapus';
+        if (btn) btn.textContent = 'Hapus';
       }, 5000);
       return;
     }
     if (localDelTimer) { clearTimeout(localDelTimer); localDelTimer = null; }
     localDelArmed = false;
-    if (btn) btn.textContent = '🗑 Hapus';
+    if (btn) btn.textContent = 'Hapus';
     if (localPlaying && localId === id) stopLocal();
     var b = localBridge();
     var ok = false;
@@ -462,7 +495,7 @@
        player (judul lagu lokal di now bar), bukan halaman QR. Jadi
        kalau lapisan video sempat tersembunyi, yang terlihat adalah
        info lagu, bukan QR pairing. */
-    var nt = $('nowTitle'); if (nt) nt.textContent = '▶ ' + localTitle;
+    setNowTitle(localTitle);
     var nx = $('nextTitle'); if (nx) nx.textContent = 'File lokal · nada ' + fmtSemi(localSemi);
     showTv('player');
     broadcast();
@@ -480,6 +513,7 @@
   function closeLocalModal() {
     var m = $('localModal'); if (m) m.classList.add('hidden');
     if (localDlPoll) { clearInterval(localDlPoll); localDlPoll = null; }
+    showTvChrome(true);
   }
 
   /* ---------- Unduh video ke TV (MP4) ----------
@@ -525,7 +559,7 @@
       if (txt) txt.textContent = '';
       if (st) {
         if (d.state === 'done') st.textContent = 'Selesai diunduh: ' + (d.title || d.file || '') + dlDoneSizes(d) + ', sudah ada di daftar.';
-        else if (d.state === 'failed') st.textContent = 'Unduhan gagal: ' + (d.message || d.error || '') + ' Ketuk ⬇ lagi buat mengulang.';
+        else if (d.state === 'failed') st.textContent = 'Unduhan gagal: ' + (d.message || d.error || '') + ' Ketuk tombol unduh lagi buat mengulang.';
         else st.textContent = '';
       }
     }
@@ -600,9 +634,69 @@
     }
   }
 
+  /* Overlay TV saat lagu diputar: tampil 5 detik, lalu tenggelam
+     (fade + geser turun, CSS .chrome-hidden). Muncul lagi 5 detik
+     saat navigasi D-pad, ketuk layar, atau keadaan berubah (lagu
+     ganti, antrean berubah, nada berubah, mic berubah, jeda/lanjut).
+     Selama tenggelam fokus dilepas dan pointer-events mati, jadi
+     tidak menelan klik/fokus yang menghalangi video; Keluar/Nada
+     dimunculkan lagi dengan remot (tekanan pertama hanya
+     memunculkan + memfokuskan Nada, tidak langsung mengaktifkan). */
+  var chromeTimer = null, chromeSig = null, chromeMicOn = false;
+  function playerVisible() {
+    var p = $('playerScreen');
+    return !!(p && !p.classList.contains('hidden'));
+  }
+  function anyModalOpen() {
+    var ms = document.querySelectorAll('.about-modal');
+    for (var i = 0; i < ms.length; i++) {
+      if (!ms[i].classList.contains('hidden')) return true;
+    }
+    return false;
+  }
+  function hideTvChrome() {
+    chromeTimer = null;
+    if (!playerVisible()) return;
+    var tv = $('tvView'); if (tv) tv.classList.add('chrome-hidden');
+    var bar = $('nowBar');
+    if (bar && document.activeElement && bar.contains(document.activeElement)) {
+      document.activeElement.blur();
+    }
+  }
+  function showTvChrome(focusBtn) {
+    if (MODE !== 'tv' || !playerVisible()) return;
+    var tv = $('tvView'); if (tv) tv.classList.remove('chrome-hidden');
+    if (chromeTimer) clearTimeout(chromeTimer);
+    chromeTimer = setTimeout(hideTvChrome, 5000);
+    if (focusBtn) {
+      var b = $('btnLocalPlayer');
+      if (b) { try { b.focus(); } catch (e) {} }
+    }
+  }
+  function chromeStateSig() {
+    return [current ? (current.videoId + '|' + current.title) : '',
+      queue.length, queue.length ? queue[0].title : '',
+      localPlaying ? localTitle : '', localSemi, playing, localPaused,
+      chromeMicOn].join('~');
+  }
+  function chromeStateChanged() {
+    var sig = chromeStateSig();
+    if (sig === chromeSig) return;
+    var first = chromeSig === null;
+    chromeSig = sig;
+    if (!first && playerVisible()) showTvChrome(false);
+  }
+
   function showTv(id) {
     $('waitScreen').classList.toggle('hidden', id !== 'wait');
     $('playerScreen').classList.toggle('hidden', id !== 'player');
+    if (id === 'player') {
+      chromeSig = chromeStateSig();
+      showTvChrome(false);
+    } else {
+      if (chromeTimer) { clearTimeout(chromeTimer); chromeTimer = null; }
+      var tv = $('tvView'); if (tv) tv.classList.remove('chrome-hidden');
+    }
   }
 
   /* HP terakhir putus: sesi selesai — matikan lagu, bersihkan antrean,
@@ -624,8 +718,10 @@
 
   /* Indikator mic HP (v1.3.0): badge kecil di pojok layar TV. */
   function setMicBadge(on) {
+    chromeMicOn = !!on;
     var b = $('micBadge');
     if (b) b.classList.toggle('hidden', !on);
+    chromeStateChanged();
   }
 
   function loadYTApi() {
@@ -740,8 +836,9 @@
   }
 
   function updateNowBar() {
+    chromeStateChanged();
     if (!current) return;
-    $('nowTitle').textContent = '▶ ' + current.title;
+    setNowTitle(current.title);
     $('nextTitle').textContent = queue.length > 0 ? 'Berikutnya: ' + queue[0].title : 'Antrean kosong, tambah lagu dari HP';
   }
 
@@ -898,6 +995,40 @@
        Android) tombolnya tetap ada tapi tidak memutar apa-apa. */
     var lw = $('btnLocalWait'); if (lw) lw.onclick = openLocalModal;
     var lp = $('btnLocalPlayer'); if (lp) lp.onclick = openLocalModal;
+    /* Overlay 5 detik: D-pad/ketuk memunculkan lagi. Tekanan pertama
+       saat tenggelam hanya memunculkan + fokus ke Nada, supaya Enter
+       tidak langsung mengaktifkan Keluar yang tidak terlihat. */
+    document.addEventListener('keydown', function (e) {
+      if (!playerVisible() || anyModalOpen()) return;
+      var tv = $('tvView');
+      var hidden = tv && tv.classList.contains('chrome-hidden');
+      var nav = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown',
+        'Enter', ' ', 'MediaPlayPause', 'MediaPlay', 'MediaPause',
+        'MediaNextTrack', 'MediaPreviousTrack'].indexOf(e.key) >= 0;
+      if (!nav) return;
+      if (hidden) {
+        e.preventDefault();
+        e.stopPropagation();
+        showTvChrome(true);
+      } else {
+        showTvChrome(false);
+        /* Navigasi fokus eksplisit Nada <-> Keluar: WebView TV lama
+           tidak selalu punya spatial navigation, Keluar wajib
+           terjangkau remot. */
+        var ae = document.activeElement;
+        if (ae && (ae.id === 'btnLocalPlayer' || ae.id === 'btnExitPlayer')) {
+          if (e.key === 'ArrowRight' && ae.id === 'btnLocalPlayer') {
+            e.preventDefault(); $('btnExitPlayer').focus();
+          } else if (e.key === 'ArrowLeft' && ae.id === 'btnExitPlayer') {
+            e.preventDefault(); $('btnLocalPlayer').focus();
+          }
+        }
+      }
+    }, true);
+    var tap = $('playerTap');
+    if (tap) tap.addEventListener('click', function () { showTvChrome(false); });
+    var bar = $('nowBar');
+    if (bar) bar.addEventListener('focusin', function () { showTvChrome(false); });
     var lc = $('btnLocalClose'); if (lc) lc.onclick = closeLocalModal;
     var lsv = $('btnLocalShowVideo');
     if (lsv) lsv.onclick = function () {
@@ -978,7 +1109,7 @@
   /* ---------- Playlist tersimpan (v1.4.1) ----------
      Playlist = kumpulan lagu PILIHAN user yang tersimpan di HP
      (localStorage), BUKAN cerminan antrean TV. Aturannya:
-     - Lagu masuk playlist saat user menekan "+" di tab Cari:
+     - Lagu masuk playlist saat user menekan tombol tambah di tab Musik:
        langsung disimpan saat itu juga, tidak menunggu gema
        state dari TV — jadi tetap ada walau koneksi putus.
      - Antrean TV yang mengecil saat lagu diputar TIDAK PERNAH
@@ -999,10 +1130,11 @@
      broadcast state, sumber "download"), BUKAN simpanan di HP:
      buka tab Download / sambung ulang selalu baca ulang dari TV,
      jadi daftar tidak hilang walau HP sempat putus. */
-  var dlButtons = {};          // videoId -> tombol ⬇ di hasil pencarian
+  var dlButtons = {};          // videoId -> tombol unduh di hasil pencarian
+  var addButtons = {};         // videoId -> tombol + di hasil pencarian
   var phoneLocalSongs = [];    // daftar lagu lokal terakhir dari TV
   var lastDownloadP = { state: 'idle' }; // progres unduhan terakhir dari TV
-  var pendingDl = null;      // unduhan yang baru diketuk ⬇, menunggu kabar TV
+  var pendingDl = null;      // unduhan yang baru diketuk tombol unduh, menunggu kabar TV
   var pendingDlTimer = null; // pengawas: TV diam 12 detik = beri tahu user
 
   function loadSavedPlaylist() {
@@ -1024,7 +1156,7 @@
   }
 
   /* Tambah satu lagu ke playlist tersimpan (dedupe by videoId).
-     Dipanggil saat user menekan "+" — langsung simpan, jangan
+     Dipanggil saat user menekan tombol tambah — langsung simpan, jangan
      tunggu gema state dari TV. */
   function addToSavedPlaylist(it) {
     if (!it || !it.videoId) return false;
@@ -1034,6 +1166,21 @@
     savedPlaylist.push({ videoId: it.videoId, title: it.title || '', thumb: it.thumb || '' });
     storeSavedPlaylist();
     return true;
+  }
+
+  function inSavedPlaylist(videoId) {
+    for (var i = 0; i < savedPlaylist.length; i++) {
+      if (savedPlaylist[i].videoId === videoId) return true;
+    }
+    return false;
+  }
+
+  /* Ikon tambah menyala hijau selama lagu sudah masuk playlist/antrean
+     tersimpan; mati redup kalau belum (state yang memang ada). */
+  function updateAddButtons() {
+    for (var vid in addButtons) {
+      if (addButtons[vid]) addButtons[vid].classList.toggle('lit', inSavedPlaylist(vid));
+    }
   }
 
   function removeFromSavedPlaylist(videoId) {
@@ -1069,12 +1216,13 @@
     var list = $('queueList');
     $('queueCount').textContent = savedPlaylist.length;
     var tabCount = $('tabPlaylistCount');
-    if (tabCount) tabCount.textContent = savedPlaylist.length;
+    if (tabCount) { tabCount.textContent = savedPlaylist.length; tabCount.classList.toggle('hidden', !savedPlaylist.length); }
+    updateAddButtons();
     list.innerHTML = '';
     if (!savedPlaylist.length) {
       var empty = document.createElement('div');
       empty.className = 'queue-empty';
-      empty.textContent = 'Playlist kosong. Cari lagu di tab Cari lalu ketuk +.';
+      empty.textContent = 'Playlist kosong. Cari lagu di tab Musik lalu ketuk tombol tambah.';
       list.appendChild(empty);
     } else {
       savedPlaylist.forEach(function (it, idx) {
@@ -1090,7 +1238,7 @@
         t.style.flex = '1';
         var rm = document.createElement('button');
         rm.className = 'queue-remove';
-        rm.textContent = '✕';
+        rm.innerHTML = icon('close'); rm.title = 'Hapus dari playlist'; rm.setAttribute('aria-label', 'Hapus dari playlist');
         rm.onclick = function (ev) {
           ev.stopPropagation();
           /* hapus dari simpanan; kalau lagu itu juga ada di antrean
@@ -1138,13 +1286,13 @@
     var list = $('downloadList');
     if (!list) return;
     var items = phoneLocalSongs.filter(function (it) { return it.source === 'download'; });
-    var c = $('tabDownloadCount'); if (c) c.textContent = items.length;
+    var c = $('tabDownloadCount'); if (c) { c.textContent = items.length; c.classList.toggle('hidden', !items.length); }
     var dc = $('downloadCount'); if (dc) dc.textContent = items.length;
     list.innerHTML = '';
     if (!items.length) {
       var empty = document.createElement('div');
       empty.className = 'queue-empty';
-      empty.textContent = 'Belum ada unduhan. Ketuk ⬇ di hasil pencarian untuk mengunduh video ke TV.';
+      empty.textContent = 'Belum ada unduhan. Ketuk ikon unduh di hasil pencarian untuk mengunduh video ke TV.';
       list.appendChild(empty);
       return;
     }
@@ -1166,7 +1314,7 @@
          menghapus. Daftar diperbarui lewat broadcast dari TV. */
       var del = document.createElement('button');
       del.className = 'result-del';
-      del.textContent = '🗑';
+      del.innerHTML = icon('close'); del.setAttribute('aria-label', 'Hapus file dari TV');
       del.title = 'Hapus file dari TV';
       var delArmed = false, delTimer = null;
       del.onclick = function (ev) {
@@ -1177,7 +1325,7 @@
           del.textContent = 'Yakin?';
           del.classList.add('armed');
           delTimer = setTimeout(function () {
-            delArmed = false; del.textContent = '🗑'; del.classList.remove('armed');
+            delArmed = false; del.innerHTML = icon('close'); del.classList.remove('armed');
           }, 5000);
           return;
         }
@@ -1215,23 +1363,25 @@
       if (txt) txt.textContent = '';
       if (st) {
         if (d.state === 'done') st.textContent = 'Selesai diunduh: ' + (d.title || d.file || '') + dlDoneSizes(d) + ', sudah ada di daftar bawah.';
-        else if (d.state === 'failed') st.textContent = 'Unduhan gagal: ' + (d.message || d.error || '') + ' Ketuk ⬇ lagi buat mengulang.';
+        else if (d.state === 'failed') st.textContent = 'Unduhan gagal: ' + (d.message || d.error || '') + ' Ketuk tombol unduh lagi buat mengulang.';
         else st.textContent = '';
       }
     }
   }
 
-  /* Tombol ⬇ di hasil pencarian mengikuti progres TV: yang sedang
-     diunduh jadi ⏳ dan tidak bisa ditekan dua kali. */
+  /* Tombol unduh di hasil pencarian mengikuti progres TV: yang sedang
+     diunduh jadi ikon loader berputar dan tidak bisa ditekan dua kali. */
   function updateDlButtons() {
     var d = lastDownloadP || { state: 'idle' };
     for (var vid in dlButtons) {
       var btn = dlButtons[vid];
       if (!btn) continue;
       if (d.videoId === vid && d.state === 'downloading') {
-        btn.disabled = true; btn.textContent = '⏳';
+        btn.disabled = true; btn.innerHTML = icon('loader', 'spin'); btn.classList.add('lit');
+      } else if (d.videoId === vid && d.state === 'done') {
+        btn.disabled = false; btn.innerHTML = icon('download'); btn.classList.add('lit');
       } else {
-        btn.disabled = false; btn.textContent = '⬇';
+        btn.disabled = false; btn.innerHTML = icon('download'); btn.classList.remove('lit');
       }
     }
   }
@@ -1280,7 +1430,7 @@
   function setMicUi(on, msg) {
     var b = $('btnMic');
     if (b) {
-      b.textContent = on ? '🎤 Mic HP: ON' : '🎤 Mic HP: OFF';
+      b.innerHTML = icon('mic') + '<span>Mic HP: ' + (on ? 'ON' : 'OFF') + '</span>';
       b.classList.toggle('on', !!on);
     }
     var s = $('micStatus');
@@ -1380,7 +1530,7 @@
 
   function showSearchResult(items) {
     if (items && items.length) {
-      setSearchStatus(items.length + ' lagu ketemu. Ketuk untuk langsung putar, + untuk masuk antrean.');
+      setSearchStatus(items.length + ' lagu ketemu. Ketuk untuk langsung putar, tombol tambah untuk masuk antrean.');
       renderResults(items);
       return true;
     }
@@ -1392,7 +1542,14 @@
     if (!q) { setSearchStatus('Ketik judul lagu dulu.'); return; }
     if (!/karaoke/i.test(q)) q += ' karaoke';
     setSearchStatus('Mencari…');
+    /* Skeleton shimmer selama menunggu hasil (tes UI 2026-12). */
     $('results').innerHTML = '';
+    for (var si = 0; si < 4; si++) {
+      var sk = document.createElement('div'); sk.className = 'skel-item';
+      sk.innerHTML = '<div class="skel-thumb"></div><div class="skel-lines">' +
+        '<div class="skel-line"></div><div class="skel-line short"></div></div>';
+      $('results').appendChild(sk);
+    }
     /* Jalur utama: proxy server TV (/api/search) — same-origin, bebas CORS,
        server yang fetch ke instance Invidious. Kalau proxy kosong/gagal,
        fallback ke fetch langsung dari HP (instance cadangan). */
@@ -1406,7 +1563,7 @@
       })
       .catch(function () { return searchChain(q).then(showSearchResult); })
       .then(function (ok) {
-        if (!ok) setSearchStatus('Pencarian gagal, cek internet / coba lagi.');
+        if (!ok) { $('results').innerHTML = ''; setSearchStatus('Pencarian gagal, cek internet / coba lagi.'); }
       });
   }
 
@@ -1437,7 +1594,8 @@
   function renderResults(items) {
     var box = $('results');
     box.innerHTML = '';
-    dlButtons = {}; // tombol ⬇ lama (hasil pencarian sebelumnya) dibuang
+    dlButtons = {}; // tombol unduh lama (hasil pencarian sebelumnya) dibuang
+    addButtons = {};
     items.slice(0, 20).forEach(function (it) {
       var row = document.createElement('div');
       row.className = 'result-item';
@@ -1456,14 +1614,16 @@
       info.appendChild(t); info.appendChild(meta);
       var add = document.createElement('button');
       add.className = 'result-add';
-      add.textContent = '+';
+      add.innerHTML = icon('plus'); add.setAttribute('aria-label', 'Tambah ke antrean');
       add.title = 'Tambah ke antrean';
+      addButtons[it.videoId] = add;
+      if (inSavedPlaylist(it.videoId)) add.classList.add('lit');
       add.onclick = function (ev) {
         ev.stopPropagation();
         var added = addToSavedPlaylist(it);
         if (wsOk) send({ type: 'queue_add', videoId: it.videoId, title: it.title, thumb: it.thumb });
         setSearchStatus(added
-          ? (wsOk ? 'Ditambahkan ke antrean + playlist: ' : 'Disimpan ke playlist (TV belum terhubung): ') + it.title
+          ? (wsOk ? 'Ditambahkan ke antrean dan playlist: ' : 'Disimpan ke playlist (TV belum terhubung): ') + it.title
           : 'Sudah ada di playlist: ' + it.title);
         renderPlaylist();
       };
@@ -1471,13 +1631,13 @@
          folder download-nya; HP cuma memerintah. */
       var dl = document.createElement('button');
       dl.className = 'result-dl';
-      dl.textContent = '⬇';
+      dl.innerHTML = icon('download'); dl.setAttribute('aria-label', 'Unduh ke TV');
       dl.title = 'Unduh ke TV (MP4)';
       dlButtons[it.videoId] = dl;
       dl.onclick = function (ev) {
         ev.stopPropagation();
         if (!wsOk) { setSearchStatus('Belum terhubung ke TV. Sambungkan dulu (scan QR).'); return; }
-        dl.disabled = true; dl.textContent = '⏳';
+        dl.disabled = true; dl.innerHTML = icon('loader', 'spin'); dl.classList.add('lit');
         send({ type: 'download', videoId: it.videoId, title: it.title });
         setSearchStatus('Mengunduh ke TV: ' + it.title);
         /* Unduhan yang dikirim tapi tidak pernah dikabari TV jangan
@@ -1489,7 +1649,7 @@
           pendingDlTimer = null;
           if (pendingDl && (!lastDownloadP || lastDownloadP.videoId !== pendingDl.videoId
               || lastDownloadP.state === 'idle')) {
-            setSearchStatus('TV tidak merespon unduhan "' + pendingDl.title + '". Pastikan TV menyala dan tersambung, lalu ketuk ⬇ lagi.');
+            setSearchStatus('TV tidak merespon unduhan "' + pendingDl.title + '". Pastikan TV menyala dan tersambung, lalu ketuk tombol unduh lagi.');
             pendingDl = null;
           }
         }, 12000);
@@ -1501,6 +1661,7 @@
       };
       box.appendChild(row);
     });
+    updateDlButtons();
   }
 
   function renderState(s) {
@@ -1527,12 +1688,12 @@
         var fi = $('localFolderInfoP');
         if (fi) fi.textContent = loc.folder ? ('Folder: ' + loc.folder) : 'Folder bawaan aplikasi';
       }
-      /* Progres unduhan dari TV (live): tab Download + tombol ⬇. */
+      /* Progres unduhan dari TV (live): tab Download + tombol unduh. */
       if (loc.download) {
         lastDownloadP = loc.download;
         updateDownloadTab();
         updateDlButtons();
-        /* Kabar unduhan juga tampil di tab Cari (tempat tombol ⬇
+        /* Kabar unduhan juga tampil di tab Cari (tempat tombol unduh
            ditekan): status di sana tadi cuma tebakan optimis, jadi
            kalau kabar asli datang, ganti dengan yang benar — progres
            live, selesai, atau gagal beserta alasannya. */
@@ -1544,7 +1705,7 @@
             setSearchStatus('Selesai diunduh: ' + (loc.download.title || pendingDl.title) + ', ada di tab Download.');
             pendingDl = null;
           } else if (loc.download.state === 'failed') {
-            setSearchStatus('Unduhan gagal: ' + (loc.download.message || loc.download.error || '') + ' Ketuk ⬇ lagi buat mengulang.');
+            setSearchStatus('Unduhan gagal: ' + (loc.download.message || loc.download.error || '') + ' Ketuk tombol unduh lagi buat mengulang.');
             pendingDl = null;
           }
         }
@@ -1554,20 +1715,24 @@
        sama: judul, bilah progres + waktu, play/pause, next/prev,
        replay, volume. */
     var card = $('npCard');
+    var homeEmpty = $('homeEmpty');
     var locActive = loc && (loc.playing || loc.paused);
     if (s.current || locActive) {
       card.classList.remove('hidden');
+      if (homeEmpty) homeEmpty.classList.add('hidden');
       if (locActive) {
         $('npTitle').textContent = (loc.title || '') + (loc.paused ? ' (dijeda)' : '');
         var lp2 = loc.position || 0, ld2 = loc.duration || 0;
         $('npBar').style.width = (ld2 > 0 ? Math.min(100, (lp2 / ld2) * 100) : 0) + '%';
         $('npTime').textContent = fmt(lp2) + ' / ' + fmt(ld2);
-        $('btnPlayPause').textContent = loc.playing ? '⏸' : '▶';
+        $('btnPlayPause').innerHTML = icon(loc.playing ? 'pause' : 'play');
+        $('btnPlayPause').classList.toggle('playing', !!loc.playing);
       } else {
         $('npTitle').textContent = s.current.title || '';
         $('npBar').style.width = (s.duration > 0 ? Math.min(100, (s.position / s.duration) * 100) : 0) + '%';
         $('npTime').textContent = fmt(s.position) + ' / ' + fmt(s.duration);
-        $('btnPlayPause').textContent = s.playing ? '⏸' : '▶';
+        $('btnPlayPause').innerHTML = icon(s.playing ? 'pause' : 'play');
+        $('btnPlayPause').classList.toggle('playing', !!s.playing);
       }
       /* jangan rebut slider saat user lagi geser: broadcast tiap detik
          sempat bikin jempol balik ke nilai lama, volume jadi susah diatur */
@@ -1577,7 +1742,9 @@
       }
     } else {
       card.classList.add('hidden');
-      $('btnPlayPause').textContent = '▶';
+      if (homeEmpty) homeEmpty.classList.remove('hidden');
+      $('btnPlayPause').innerHTML = icon('play');
+      $('btnPlayPause').classList.remove('playing');
     }
     var q = s.queue || [];
     liveQueue = q;
@@ -1588,18 +1755,33 @@
     $('phoneView').classList.remove('hidden');
     initTheme(); // tema Sistem/Gelap/Terang (v1.3.8)
     setConn(false, 'Menghubungkan ke TV…');
-    /* v1.4.4: tiga tab. Cari = pencarian + kontrol lagu. Playlist =
-       antrean tersimpan di HP. Download = unduhan MP4 di TV (daftar
-       dibaca dari folder download TV, bukan dari ingatan HP). */
-    var tabCari = $('tabCari'), tabPlaylist = $('tabPlaylist'), tabDownload = $('tabDownload');
-    var tabBtnCari = $('tabBtnCari'), tabBtnPlaylist = $('tabBtnPlaylist'), tabBtnDownload = $('tabBtnDownload');
+    /* Tes UI 2026-12: empat tab. Home = kontrol putar + volume +
+       mic + transpose. Musik = cari lagu + hasil. Download =
+       unduhan MP4 di TV. Playlist = antrean tersimpan di HP.
+       State tiap tab (hasil cari, antrean, posisi scroll) tidak
+       hilang saat pindah tab: DOM tidak dibuang, cuma disembunyikan. */
+    var tabHome = $('tabHome'), tabCari = $('tabCari'), tabPlaylist = $('tabPlaylist'), tabDownload = $('tabDownload');
+    var tabBtnHome = $('tabBtnHome'), tabBtnCari = $('tabBtnCari'), tabBtnPlaylist = $('tabBtnPlaylist'), tabBtnDownload = $('tabBtnDownload');
+    var tabScroll = {}, tabNow = 'home';
+    var tabOrder = ['home', 'cari', 'download', 'playlist'];
+    function moveIndicator(name) {
+      var ind = $('tabIndicator'); if (!ind) return;
+      var idx = tabOrder.indexOf(name); if (idx < 0) idx = 0;
+      ind.style.transform = 'translateX(' + (idx * 100) + '%)';
+    }
     function showTab(name) {
+      tabScroll[tabNow] = window.pageYOffset || 0;
+      tabNow = name;
+      if (tabHome) tabHome.classList.toggle('hidden', name !== 'home');
       if (tabCari) tabCari.classList.toggle('hidden', name !== 'cari');
       if (tabPlaylist) tabPlaylist.classList.toggle('hidden', name !== 'playlist');
       if (tabDownload) tabDownload.classList.toggle('hidden', name !== 'download');
+      if (tabBtnHome) tabBtnHome.classList.toggle('active', name === 'home');
       if (tabBtnCari) tabBtnCari.classList.toggle('active', name === 'cari');
       if (tabBtnPlaylist) tabBtnPlaylist.classList.toggle('active', name === 'playlist');
       if (tabBtnDownload) tabBtnDownload.classList.toggle('active', name === 'download');
+      moveIndicator(name);
+      window.scrollTo(0, tabScroll[name] || 0);
       if (name === 'download') {
         /* Buka tab Download = baca ulang daftar dari TV (bukan
            ingatan HP): unduhan yang sudah selesai tetap muncul
@@ -1609,9 +1791,11 @@
         updateDownloadTab();
       }
     }
+    if (tabBtnHome) tabBtnHome.onclick = function () { showTab('home'); };
     if (tabBtnCari) tabBtnCari.onclick = function () { showTab('cari'); };
     if (tabBtnPlaylist) tabBtnPlaylist.onclick = function () { showTab('playlist'); };
     if (tabBtnDownload) tabBtnDownload.onclick = function () { showTab('download'); };
+    moveIndicator('home');
     loadSavedPlaylist();
     renderPlaylist();
     $('btnDisconnect').onclick = disconnectTv;
@@ -1940,7 +2124,7 @@
   /* ---------- About (TV + HP) ---------- */
   function openAbout() {
     var m = $('aboutModal'); if (!m) return;
-    $('aboutTitle').textContent = MODE === 'tv' ? '🎤 Karaoke for TV' : '🎤 Karaoke Remote';
+    $('aboutTitle').textContent = MODE === 'tv' ? 'B.O.K TV' : 'B.O.K Remote';
     $('aboutVersion').textContent = 'Versi ' + installedName();
     var s = $('updateCheckStatus'); if (s) s.textContent = '';
     m.classList.remove('hidden');

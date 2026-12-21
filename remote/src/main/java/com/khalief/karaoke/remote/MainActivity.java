@@ -56,7 +56,11 @@ public class MainActivity extends Activity {
     private static final int REQ_MIC = 102;
 
     private WebView webView;
-    private LinearLayout scanView;
+    /* Pembungkus ScrollView layar scan. Yang disembunyikan saat WebView
+       tampil wajib ScrollView ini, bukan LinearLayout di dalamnya:
+       ScrollView transparan full-screen yang tertinggal di atas WebView
+       memakan semua sentuhan (bug 21 Des 2026, semua tombol mati). */
+    private ScrollView scanView;
     private TextView scanText;
     private long updateDownloadId = -1;
     private long installLaunchedId = -1;
@@ -79,7 +83,7 @@ public class MainActivity extends Activity {
         setContentView(R.layout.activity_main);
 
         webView = findViewById(R.id.webview);
-        scanView = findViewById(R.id.scan_view);
+        scanView = findViewById(R.id.scan_scroll);
         scanText = findViewById(R.id.scan_text);
         Button scanBtn = findViewById(R.id.scan_btn);
         scanBtn.setOnClickListener(new View.OnClickListener() {
@@ -362,6 +366,7 @@ public class MainActivity extends Activity {
         applyScanTheme(); // v1.3.8: tema bisa berubah dari halaman web
         webView.setVisibility(View.GONE);
         scanView.setVisibility(View.VISIBLE);
+        scanView.bringToFront();
         // v1.4.9: belum tersambung ke TV, penjaga tidak perlu jalan.
         KeepAliveService.stop(this);
     }
@@ -393,15 +398,19 @@ public class MainActivity extends Activity {
         Button b = findViewById(R.id.theme_btn);
         if (b == null) return;
         boolean dark = ThemeHelper.isDark(this);
-        b.setText("\uD83C\uDFA8 Tema: " + ThemeHelper.label(ThemeHelper.getTheme(this)));
-        b.setBackgroundTintList(ColorStateList.valueOf(ThemeHelper.ghostBtn(dark)));
-        b.setTextColor(ThemeHelper.ghostBtnText(dark));
+        b.setText("Tema: " + ThemeHelper.label(ThemeHelper.getTheme(this)));
+        // Tombol ghost outline: jangan tint background-nya, cukup
+        // warna teks yang ikut tema (gelap redup / terang hitam).
+        b.setTextColor(ThemeHelper.muted(dark));
         // v1.4.9: tombol "Jaga tetap hidup" ikut tema yang sama.
         Button kb = findViewById(R.id.battery_btn);
-        if (kb != null) {
-            kb.setBackgroundTintList(ColorStateList.valueOf(ThemeHelper.ghostBtn(dark)));
-            kb.setTextColor(ThemeHelper.ghostBtnText(dark));
-        }
+        if (kb != null) kb.setTextColor(ThemeHelper.muted(dark));
+        // Tombol utama: teks hijau menyala, lebih tua di tema terang.
+        int brandText = dark ? 0xFF22C55E : 0xFF16A34A;
+        Button sb = findViewById(R.id.scan_btn);
+        if (sb != null) sb.setTextColor(brandText);
+        Button mb = findViewById(R.id.manual_btn);
+        if (mb != null) mb.setTextColor(brandText);
     }
 
     /** v1.3.8: dialog pilih tema. Pilih langsung tersimpan + diterapkan. */
@@ -431,6 +440,7 @@ public class MainActivity extends Activity {
     private void showWebView() {
         scanView.setVisibility(View.GONE);
         webView.setVisibility(View.VISIBLE);
+        webView.bringToFront(); // jangan sampai ada lapisan native di atas WebView
         // v1.4.9: mulai jaga koneksi + tawarkan baterai tanpa batas.
         KeepAliveService.start(this);
         maybePromptBattery();

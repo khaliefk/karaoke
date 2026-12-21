@@ -3,7 +3,7 @@
     android:id="@+id/root_view"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#111111">
+    android:background="#070B09">
 
     <WebView
         android:id="@+id/webview"
@@ -11,95 +11,142 @@
         android:layout_height="match_parent"
         android:visibility="gone" />
 
+    <ScrollView
+        android:id="@+id/scan_scroll"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:fillViewport="true">
+
     <LinearLayout
         android:id="@+id/scan_view"
         android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:gravity="center"
+        android:layout_height="wrap_content"
+        android:gravity="center_horizontal"
         android:orientation="vertical"
-        android:padding="24dp">
+        android:paddingLeft="28dp"
+        android:paddingRight="28dp"
+        android:paddingTop="64dp"
+        android:paddingBottom="40dp">
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="🎤"
+            android:textSize="44sp" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:text="B.O.K"
+            android:textColor="#FFFFFF"
+            android:textSize="40sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:letterSpacing="0.3"
+            android:text="BEST OF KARAOKE"
+            android:textColor="#9DB3A6"
+            android:textSize="12sp" />
 
         <TextView
             android:id="@+id/scan_text"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
+            android:layout_marginTop="28dp"
             android:gravity="center"
+            android:lineSpacingMultiplier="1.35"
             android:text="Pilih cara sambung ke TV: scan QR-nya, atau masukkan kode 6 digit yang tampil di layar TV."
-            android:textColor="#FFFFFF"
-            android:textSize="17sp" />
+            android:textColor="#F4F7F5"
+            android:textSize="16sp" />
 
         <Button
             android:id="@+id/scan_btn"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="24dp"
-            android:backgroundTint="#16A34A"
+            android:layout_width="match_parent"
+            android:layout_height="58dp"
+            android:layout_marginTop="28dp"
+            android:background="@drawable/btn_primary"
             android:text="Scan QR TV"
-            android:textColor="#FFFFFF" />
+            android:textAllCaps="false"
+            android:textColor="#22C55E"
+            android:textSize="17sp"
+            android:textStyle="bold" />
 
-        <!-- v1.3.5: entri kode manual. Kalau kamera HP tidak bisa
-             dipakai (FC / pratinjau hitam), user tetap bisa pairing
-             dengan mengetik IP + kode 6 digit yang tampil di layar TV. -->
         <TextView
             android:id="@+id/manual_label"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="32dp"
+            android:layout_marginTop="36dp"
             android:text="atau masukkan kode manual"
-            android:textColor="#AAAAAA"
-            android:textSize="15sp" />
+            android:textColor="#9DB3A6"
+            android:textSize="14sp" />
 
         <EditText
             android:id="@+id/manual_ip"
-            android:layout_width="260dp"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
+            android:layout_width="match_parent"
+            android:layout_height="56dp"
+            android:layout_marginTop="14dp"
+            android:background="@drawable/input_bg"
             android:hint="IP TV, contoh 192.168.1.5"
             android:inputType="textUri"
-            android:textColor="#FFFFFF"
-            android:textColorHint="#888888" />
+            android:paddingLeft="18dp"
+            android:paddingRight="18dp"
+            android:textColor="#F4F7F5"
+            android:textColorHint="#6D8274"
+            android:textSize="16sp" />
 
         <EditText
             android:id="@+id/manual_code"
-            android:layout_width="260dp"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
+            android:layout_width="match_parent"
+            android:layout_height="56dp"
+            android:layout_marginTop="10dp"
+            android:background="@drawable/input_bg"
             android:hint="Kode 6 digit di TV"
             android:inputType="number"
             android:maxLength="6"
-            android:textColor="#FFFFFF"
-            android:textColorHint="#888888" />
+            android:paddingLeft="18dp"
+            android:paddingRight="18dp"
+            android:textColor="#F4F7F5"
+            android:textColorHint="#6D8274"
+            android:textSize="16sp" />
 
         <Button
             android:id="@+id/manual_btn"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
+            android:layout_width="match_parent"
+            android:layout_height="58dp"
             android:layout_marginTop="16dp"
-            android:backgroundTint="#16A34A"
+            android:background="@drawable/btn_primary"
             android:text="Sambungkan"
-            android:textColor="#FFFFFF" />
+            android:textAllCaps="false"
+            android:textColor="#22C55E"
+            android:textSize="17sp"
+            android:textStyle="bold" />
 
-        <!-- v1.3.8: tema tampilan (Sistem/Gelap/Terang). Pilihan
-             tersimpan, dipakai layar ini dan halaman web Remote. -->
         <Button
             android:id="@+id/theme_btn"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
+            android:layout_width="match_parent"
+            android:layout_height="52dp"
             android:layout_marginTop="28dp"
-            android:backgroundTint="#262626"
-            android:text="🎨 Tema: Sistem"
-            android:textColor="#FFFFFF" />
+            android:background="@drawable/btn_ghost"
+            android:text="Tema: Sistem"
+            android:textAllCaps="false"
+            android:textColor="#F4F7F5"
+            android:textSize="15sp" />
 
-        <!-- v1.4.9: buka lagi dialog baterai tanpa batas + autostart,
-             kalau tadi dilewati atau mau diubah. -->
         <Button
             android:id="@+id/battery_btn"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            android:backgroundTint="#262626"
-            android:text="🔋 Jaga tetap hidup"
-            android:textColor="#FFFFFF" />
+            android:layout_width="match_parent"
+            android:layout_height="52dp"
+            android:layout_marginTop="10dp"
+            android:background="@drawable/btn_ghost"
+            android:text="Jaga tetap hidup"
+            android:textAllCaps="false"
+            android:textColor="#F4F7F5"
+            android:textSize="15sp" />
     </LinearLayout>
+    </ScrollView>
 
 </FrameLayout>
