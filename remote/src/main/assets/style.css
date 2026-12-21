@@ -1,124 +1,395 @@
-* { box-sizing: border-box; margin: 0; padding: 0; }
+/* B.O.K — Best Of Karaoke. Sistem visual 2026-12 (tes UI).
+   Prinsip interaksi (ala koleksi 60fps): feedback tekan seketika,
+   gerak spring pendek, daftar masuk berurutan, transisi antar-state
+   mulus, detail kecil yang hidup. Semua animasi transform/opacity
+   saja biar ringan di HP kentang + WebView lama (minSdk 24). */
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
 html, body { height: 100%; }
-body { background: #0a0a0a; color: #f2f2f2; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+:root {
+  --bg: #070b09; --bg2: #0c1410; --card: #131d17; --card2: #18241c;
+  --line: rgba(255,255,255,.08); --text: #f4f7f5; --muted: #9db3a6;
+  --faint: #6d8274; --brand: #22c55e; --brand-deep: #16a34a;
+  --brand-soft: rgba(34,197,94,.14); --amber: #fbbf24; --red: #ef4444;
+  --red-deep: #b91c1c; --input: #101812; --shadow: 0 10px 30px rgba(0,0,0,.45);
+  --spring: cubic-bezier(.34,1.45,.64,1); --ease: cubic-bezier(.22,.9,.3,1);
+}
+body { background: var(--bg); color: var(--text);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  -webkit-font-smoothing: antialiased; }
 .hidden { display: none !important; }
-button { cursor: pointer; }
+
+/* Ikon SVG inline (21 Des 2026): pengganti glyph Unicode yang jadi
+   kotak tofu berangka di font tanpa glyph-nya. Warna ikut
+   currentColor tombolnya, jadi glow aktif/ditekan mengikuti bentuk
+   ikon. Ukuran relatif ke font tombol, play dibuat lebih besar. */
+.ic { width: 1.15em; height: 1.15em; flex: 0 0 auto; display: inline-block;
+  vertical-align: -.18em; }
+@keyframes icSpin { to { transform: rotate(360deg); } }
+.ic.spin { animation: icSpin .9s linear infinite; transform-origin: 50% 50%; }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+.theme-opt { justify-content: flex-start; }
+.theme-opt .theme-check { margin-left: auto; display: inline-flex; }
+.phone-title .ic { width: 21px; height: 21px; color: var(--brand);
+  filter: drop-shadow(0 0 6px rgba(34,197,94,.55)); vertical-align: -.12em; }
+.mic-badge { display: inline-flex; align-items: center; gap: 8px; }
+.mic-badge .ic { width: 1em; height: 1em; }
+.donate-title { display: flex; align-items: center; justify-content: center; gap: 10px; }
+.donate-title .ic { width: 1em; height: 1em; color: var(--amber); }
+.btn.ctrl .ic { width: 27px; height: 27px; }
+.btn.ctrl.big .ic { width: 42px; height: 42px; }
+.result-add, .result-dl, .result-del, .queue-remove {
+  display: inline-flex; align-items: center; justify-content: center; }
+.result-add .ic, .result-dl .ic { width: 24px; height: 24px; }
+.result-del .ic, .queue-remove .ic { width: 20px; height: 20px; }
+.vol-ic { display: inline-flex; color: var(--faint); flex-shrink: 0; }
+.vol-ic .ic { width: 20px; height: 20px; }
+.playlist-status .ic { width: 15px; height: 15px; color: var(--muted); }
+.now-title { display: flex; align-items: center; gap: 12px; }
+.now-title .ic { width: .72em; height: .72em; color: #4ade80;
+  filter: drop-shadow(0 0 8px rgba(34,197,94,.7)); }
+.now-title span { min-width: 0; }
+.about-list li { display: flex; align-items: flex-start; gap: 9px; }
+.about-list li .ic { width: 17px; height: 17px; color: var(--brand);
+  margin-top: 2px; filter: drop-shadow(0 0 5px rgba(34,197,94,.5)); }
+
+button { cursor: pointer; font-family: inherit; }
+button:active { transform: scale(.96); }
+.btn, .tab-btn, .result-add, .result-dl, .result-del, .queue-remove {
+  transition: transform .18s var(--spring), background-color .2s var(--ease),
+    color .15s var(--ease), filter .15s var(--ease), border-color .2s var(--ease),
+    opacity .2s var(--ease), box-shadow .2s var(--ease); }
+@keyframes rise { from { opacity: 0; transform: translateY(14px) scale(.985); }
+  to { opacity: 1; transform: none; } }
+@keyframes pop { 0% { opacity: 0; transform: translateY(22px) scale(.94); }
+  100% { opacity: 1; transform: none; } }
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes pulseDot { 0%,100% { box-shadow: 0 0 0 0 rgba(34,197,94,.45); }
+  60% { box-shadow: 0 0 0 7px rgba(34,197,94,0); } }
+@keyframes shimmer { from { background-position: -400px 0; } to { background-position: 400px 0; } }
+@keyframes eqBounce { 0%,100% { transform: scaleY(.35); } 50% { transform: scaleY(1); } }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+}
+
+/* ---------- Tombol dasar ----------
+   Bahasa visual user (21 Des 2026): tanpa background penuh gaya lama.
+   Tombol teks = ghost/outline tipis, teks redup saat mati, cahaya
+   hijau keluar dari teks/ikonnya saat ditekan/aktif. Yang tetap
+   berpermukaan hanya kartu, kolom isian, dan container tab bar. */
+.btn { border: 1px solid var(--line); border-radius: 14px; padding: 13px 18px; min-height: 48px;
+  font-size: 15px; font-weight: 700; background: transparent; color: var(--muted);
+  box-shadow: none; }
+.btn:active { color: var(--brand); border-color: rgba(34,197,94,.6);
+  filter: drop-shadow(0 0 7px rgba(34,197,94,.55)); }
+.btn.primary { background: transparent; border-color: rgba(34,197,94,.55);
+  color: var(--brand); box-shadow: none;
+  text-shadow: 0 0 12px rgba(34,197,94,.45); }
+.btn.primary:active { border-color: var(--brand);
+  filter: drop-shadow(0 0 9px rgba(34,197,94,.8)); }
+.btn.danger, .btn.danger-outline { background: transparent;
+  border-color: rgba(239,68,68,.5); color: #f87171; box-shadow: none; }
+.btn.danger:active, .btn.danger-outline:active { color: #fca5a5;
+  border-color: rgba(239,68,68,.85);
+  filter: drop-shadow(0 0 8px rgba(239,68,68,.6)); }
+.btn.small { padding: 9px 14px; min-height: 44px; font-size: 13px; border-radius: 999px; }
+.btn.ghost { background: transparent; border: 1px solid var(--line); width: 100%; margin-top: 16px; }
+.btn:disabled { opacity: .45; }
 
 /* ---------- TV ---------- */
 #tvView { width: 100vw; height: 100vh; overflow: hidden; }
-.wait-screen { width: 100%; height: 100%; position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2.2vh; background: radial-gradient(120vh 85vh at 50% 0%, #143322 0%, #0a0a0a 58%, #0a0a0a 100%); }
-.wait-version { position: absolute; left: 3vw; bottom: 3vh; font-size: 2.2vh; color: #5f5f5f; }
+.wait-screen { width: 100%; height: 100%; position: relative; display: flex;
+  flex-direction: column; align-items: center; justify-content: center; gap: 2vh;
+  background: radial-gradient(120vh 85vh at 50% -10%, #123d26 0%, #0a1710 48%, var(--bg) 80%); }
+.wait-screen > * { animation: rise .7s var(--ease) both; }
+.wait-screen > *:nth-child(2) { animation-delay: .06s; }
+.wait-screen > *:nth-child(3) { animation-delay: .12s; }
+.wait-screen > *:nth-child(4) { animation-delay: .18s; }
+.wait-screen > *:nth-child(5) { animation-delay: .24s; }
+.wait-brand { font-size: 10vh; font-weight: 900; letter-spacing: .04em; line-height: 1;
+  color: #fff; text-shadow: 0 0 4vh rgba(34,197,94,.35); }
+.wait-brand .dot { color: var(--brand); }
+.wait-title { font-size: 3.4vh; font-weight: 700; letter-spacing: .28em; color: #c8e6d2; }
+.wait-sub { font-size: 3.1vh; color: var(--muted); }
+.qr-img { width: 35vh; height: 35vh; background: #fff; padding: 1.6vh; border-radius: 2.6vh;
+  box-shadow: 0 3vh 8vh rgba(0,0,0,.6), 0 0 0 1px rgba(255,255,255,.12); }
+.wait-code-label { font-size: 2.5vh; color: var(--faint); }
+.wait-code { font-size: 6.5vh; font-weight: 800; letter-spacing: .35em; color: #4ade80;
+  font-family: ui-monospace, monospace; text-indent: .35em; }
+.wait-countdown { font-size: 2.5vh; color: #fde68a; }
+.wait-ip { font-size: 2.1vh; color: var(--faint); }
+.wait-version { position: absolute; left: 3vw; bottom: 3vh; font-size: 2.2vh; color: var(--faint); }
 .wait-actions { position: absolute; right: 3vw; bottom: 3vh; display: flex; gap: 1vw; }
-.btn.ghost-tv { background: transparent; border: 2px solid #3a3a3a; color: #e5e5e5; font-size: 2.6vh; padding: 1.1vh 1.8vw; border-radius: 10px; }
-.exit-btn { background: transparent; border: 2px solid #b91c1c; color: #f87171; font-size: 2.6vh; padding: 1.1vh 1.8vw; border-radius: 10px; }
-/* cincin fokus yang jelas buat navigasi D-pad remot TV */
-#tvView button:focus { outline: 3px solid #4ade80; outline-offset: 2px; }
-.wait-countdown { font-size: 2.6vh; color: #fde68a; }
-.wait-title { font-size: 7.5vh; font-weight: 800; letter-spacing: .06em; color: #fff; }
-.wait-sub { font-size: 3.2vh; color: #a3a3a3; }
-.qr-img { width: 36vh; height: 36vh; background: #fff; padding: 1.5vh; border-radius: 2vh; border: 1px solid #2a2a2a; }
-.wait-code-label { font-size: 2.5vh; color: #8a8a8a; }
-.wait-code { font-size: 6.5vh; font-weight: 800; letter-spacing: .35em; color: #4ade80; font-family: ui-monospace, monospace; }
-.wait-ip { font-size: 2.1vh; color: #5f5f5f; }
+.btn.ghost-tv { background: transparent; border: 2px solid rgba(255,255,255,.16);
+  color: #c9d8ce; font-size: 2.6vh; padding: 1.1vh 1.8vw; border-radius: 999px; min-height: 0; }
+.exit-btn { background: transparent; border: 2px solid rgba(239,68,68,.6); color: #f87171;
+  font-size: 2.6vh; padding: 1.1vh 1.8vw; border-radius: 999px; min-height: 0; }
+/* cincin fokus besar + membesar sedikit: jelas dari sofa saat D-pad jalan */
+#tvView button:focus, .about-modal button:focus {
+  outline: 3px solid #4ade80; outline-offset: 3px; transform: scale(1.06);
+  box-shadow: 0 0 0 6px rgba(74,222,128,.18); }
 .player-screen { width: 100%; height: 100%; position: relative; background: #000; }
 #playerWrap, #player { width: 100%; height: 100%; }
 #playerWrap iframe { width: 100%; height: 100%; border: 0; }
-.now-bar { position: absolute; left: 0; right: 0; bottom: 0; padding: 2.5vh 3vw; background: linear-gradient(transparent, rgba(0,0,0,.85)); display: flex; align-items: flex-end; justify-content: space-between; gap: 2vw; }
+/* Overlay pemutaran TV: tampil 5 detik lalu tenggelam (fade + geser
+   turun). Video fullscreen bersih selama overlay sembunyi; muncul lagi
+   saat D-pad/ketuk/keadaan berubah. Selama tenggelam tidak menelan
+   fokus/klik: pointer-events mati + visibility hidden + fokus dilepas
+   dari JS. */
+.player-tap { position: absolute; inset: 0; z-index: 1; background: transparent; }
+.now-bar { position: absolute; left: 0; right: 0; bottom: 0; z-index: 3;
+  padding: 14vh 3.5vw 3.2vh;
+  background: linear-gradient(transparent, rgba(0,0,0,.55) 45%, rgba(0,0,0,.92));
+  display: flex; align-items: center; justify-content: space-between; gap: 2.5vw;
+  pointer-events: none;
+  transition: opacity .55s var(--ease), transform .55s var(--ease),
+    visibility 0s linear 0s; }
 .now-text { flex: 1; min-width: 0; }
-.now-title { font-size: 4.2vh; font-weight: 700; }
-.now-next { font-size: 2.6vh; color: #c9c9c9; margin-top: .6vh; }
+.now-title { font-size: clamp(20px, 4.2vh, 44px); font-weight: 800; line-height: 1.15;
+  text-shadow: 0 2px 12px rgba(0,0,0,.85); }
+.now-title span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.now-next { font-size: clamp(14px, 2.6vh, 27px); color: #c9d8ce; margin-top: .7vh;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  text-shadow: 0 1px 8px rgba(0,0,0,.85); }
+.now-actions { display: flex; gap: 1vw; flex: 0 0 auto; }
+.btn.tv-chrome-btn { pointer-events: auto; background: transparent;
+  border: 2px solid rgba(255,255,255,.22); color: #d7e5db;
+  font-size: clamp(15px, 2.7vh, 28px); padding: 1.2vh 1.9vw;
+  border-radius: 999px; min-height: 0; }
+.btn.tv-chrome-btn.danger-outline { border-color: rgba(239,68,68,.55); color: #f87171; }
+.now-bar .btn:focus { color: #4ade80; border-color: rgba(74,222,128,.9);
+  filter: drop-shadow(0 0 10px rgba(34,197,94,.75));
+  text-shadow: 0 0 12px rgba(34,197,94,.6); }
+.now-bar .btn.danger-outline:focus { color: #fca5a5; border-color: rgba(239,68,68,.9);
+  outline-color: #f87171; filter: drop-shadow(0 0 10px rgba(239,68,68,.7));
+  text-shadow: 0 0 12px rgba(239,68,68,.55); }
+#tvView.chrome-hidden .now-bar { opacity: 0; transform: translateY(45%);
+  visibility: hidden; pointer-events: none;
+  transition: opacity .55s var(--ease), transform .55s var(--ease),
+    visibility 0s linear .55s; }
+#tvView.chrome-hidden .now-bar .btn { pointer-events: none; }
+@media (max-width: 760px) {
+  .now-bar { flex-wrap: wrap; padding: 10vh 5vw 4vh; gap: 10px; }
+  .now-text { flex: 1 1 100%; }
+  .now-actions { margin-left: auto; gap: 8px; }
+}
 
-/* ---------- Mic HP (v1.3.0) ---------- */
-.mic-sec { margin: 2px 0 14px; }
-.mic-row { display: flex; align-items: center; gap: 10px; }
-.mic-row .btn.mic { flex: 1 1 auto; width: auto; }
-.mic-row input[type=range] { flex: 0 0 110px; accent-color: #ef4444; }
-#micVolVal { font-size: 13px; color: #c9c9c9; width: 30px; text-align: right; flex-shrink: 0; }
-.btn.mic { font-size: 16px; padding: 14px; background: #2e2e2e; }
-.btn.mic.on { background: #b91c1c; }
-.mic-exp { font-size: 11px; color: #e8b64c; border: 1px solid #e8b64c; border-radius: 999px; padding: 3px 8px; flex-shrink: 0; white-space: nowrap; }
-.mic-status { font-size: 13px; color: #9a9a9a; margin-top: 6px; min-height: 16px; }
-/* indikator mic di layar TV: badge kecil pojok kanan atas */
-.mic-badge { position: fixed; top: 2vh; right: 2vw; z-index: 40; background: rgba(185,28,28,.92); color: #fff; font-size: 2.4vh; font-weight: 800; padding: .8vh 1.4vw; border-radius: 999px; }
+/* ---------- Mic HP ---------- */
+.mic-sec { margin: 0 0 12px; }
+.mic-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.mic-btn-wrap { position: relative; flex: 1 1 168px; min-width: 0; }
+.mic-row .btn.mic { width: 100%; white-space: nowrap; }
+.mic-row input[type=range] { flex: 1 1 110px; min-width: 90px; accent-color: var(--brand); height: 44px; }
+#micVolVal { font-size: 13px; color: var(--muted); width: 30px; text-align: right; flex-shrink: 0;
+  font-variant-numeric: tabular-nums; }
+.btn.mic { font-size: 16px; padding: 15px; background: transparent; border-radius: 16px; }
+.btn.mic.on { background: transparent; border-color: rgba(34,197,94,.75); color: var(--brand);
+  text-shadow: 0 0 14px rgba(34,197,94,.8);
+  filter: drop-shadow(0 0 10px rgba(34,197,94,.55));
+  animation: pulseDot 1.6s ease-out infinite; }
+.mic-exp { position: absolute; top: -9px; right: 12px; z-index: 1;
+  font-size: 10.5px; font-weight: 700; color: var(--amber);
+  background: var(--bg2); border: 1px solid rgba(251,191,36,.55);
+  border-radius: 999px; padding: 2px 8px; white-space: nowrap; pointer-events: none; }
+.mic-status { font-size: 13px; color: var(--muted); margin-top: 6px; min-height: 16px; }
+.mic-badge { position: fixed; top: 2vh; right: 2vw; z-index: 40;
+  background: transparent; border: 2px solid rgba(34,197,94,.7); color: #4ade80;
+  font-size: 2.4vh; font-weight: 800; text-shadow: 0 0 14px rgba(34,197,94,.85);
+  padding: .8vh 1.6vw; border-radius: 999px; animation: pop .45s var(--spring) both;
+  transition: opacity .55s var(--ease), transform .55s var(--ease),
+    visibility 0s linear 0s; }
+#tvView.chrome-hidden .mic-badge { opacity: 0; transform: translateY(-160%);
+  animation: none;
+  visibility: hidden; pointer-events: none;
+  transition: opacity .55s var(--ease), transform .55s var(--ease),
+    visibility 0s linear .55s; }
 
-/* ---------- Phone ---------- */
-#phoneView { min-height: 100vh; padding: 12px 14px 40px; background: #0e0e0e; }
-.phone-header { display: flex; align-items: center; justify-content: space-between; padding: 6px 2px 12px; }
-.phone-title { font-size: 20px; font-weight: 800; }
-.conn-right { display: flex; align-items: center; gap: 10px; }
-.btn.danger-outline { background: transparent; border: 1px solid #b91c1c; color: #f87171; }
-.conn-dot { width: 14px; height: 14px; border-radius: 50%; background: #f59e0b; }
-.conn-dot.on { background: #22c55e; }
-.conn-dot.off { background: #ef4444; }
-.conn-msg { font-size: 13px; color: #9a9a9a; margin-bottom: 12px; }
-.search-box { display: flex; gap: 8px; }
-.search-box input { flex: 1; padding: 12px; font-size: 16px; border-radius: 10px; border: 1px solid #2e2e2e; background: #1a1a1a; color: #fff; outline: none; }
-.btn { border: 0; border-radius: 10px; padding: 12px 16px; font-size: 15px; font-weight: 700; background: #262626; color: #fff; }
-.btn.primary { background: #16a34a; }
-.btn.danger { background: #b91c1c; }
-.btn.small { padding: 8px 12px; font-size: 13px; }
-.btn.ghost { background: transparent; border: 1px solid #555; width: 100%; margin-top: 16px; }
-.search-status { font-size: 13px; color: #9a9a9a; margin: 10px 2px; min-height: 16px; }
-.results { display: flex; flex-direction: column; gap: 8px; }
-.result-item { display: flex; gap: 10px; align-items: center; background: #1a1a1a; border: 1px solid #262626; border-radius: 12px; padding: 8px; }
-.result-item img { width: 96px; height: 54px; object-fit: cover; border-radius: 8px; background: #000; }
+/* ---------- Phone / Remote ---------- */
+#phoneView { min-height: 100vh; padding: 0 16px 118px;
+  background: radial-gradient(140vw 70vh at 50% -18vh, #10291c 0%, var(--bg2) 45%, var(--bg) 78%); }
+.phone-header { position: sticky; top: 0; z-index: 30; display: flex; align-items: center;
+  justify-content: space-between; gap: 10px; padding: 16px 2px 12px;
+  background: linear-gradient(180deg, rgba(7,11,9,.92) 55%, rgba(7,11,9,0)); }
+.phone-title { font-size: 21px; font-weight: 900; letter-spacing: -.01em; white-space: nowrap; }
+.phone-title .dot { color: var(--brand); }
+.phone-title small { display: block; font-size: 11px; font-weight: 600;
+  letter-spacing: .22em; color: var(--muted); margin-top: 2px; }
+.conn-right { display: flex; align-items: center; gap: 8px; }
+.conn-dot { width: 12px; height: 12px; border-radius: 50%; background: #f59e0b; flex-shrink: 0;
+  transition: background-color .3s var(--ease); }
+.conn-dot.on { background: var(--brand); animation: pulseDot 2s ease-out infinite; }
+.conn-dot.off { background: var(--red); }
+.conn-msg { font-size: 13px; color: var(--muted); margin: 2px 2px 14px;
+  transition: opacity .3s var(--ease); }
+
+/* Tab bar bawah: Home / Musik / Download / Playlist.
+   Container-nya tetap permukaan gelap melayang, tapi tab aktif
+   tanpa pill background: ikon + label menyala hijau glow. */
+.phone-tabs { position: fixed; left: 14px; right: 14px; bottom: calc(12px + env(safe-area-inset-bottom));
+  z-index: 40; display: flex; padding: 5px; border-radius: 999px;
+  background: rgba(16,24,18,.88); border: 1px solid var(--line);
+  box-shadow: 0 14px 36px rgba(0,0,0,.5); backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px); }
+.tab-indicator { display: none; }
+.tab-btn { position: relative; z-index: 1; flex: 1; border: 0; background: transparent;
+  color: var(--faint); display: flex; flex-direction: column; align-items: center;
+  justify-content: center; gap: 2px; padding: 8px 2px 7px; min-height: 56px;
+  font-size: 11.5px; font-weight: 700; border-radius: 999px;
+  transition: color .25s var(--ease), filter .25s var(--ease),
+    transform .18s var(--spring); }
+.tab-btn svg { width: 23px; height: 23px; }
+.tab-btn.active { color: var(--brand);
+  filter: drop-shadow(0 0 8px rgba(34,197,94,.85)) drop-shadow(0 0 20px rgba(34,197,94,.4)); }
+.tab-btn:active { color: var(--brand); transform: scale(.92); }
+.tab-badge { position: absolute; top: 3px; right: calc(50% - 26px); min-width: 19px;
+  padding: 1px 5px; border-radius: 999px; background: transparent; color: var(--muted);
+  font-size: 10.5px; font-weight: 800; line-height: 1.35; }
+.tab-btn.active .tab-badge { background: transparent; color: var(--brand); }
+#tabHome, #tabCari, #tabPlaylist, #tabDownload { animation: rise .45s var(--ease) both; }
+.home-empty-sub { font-size: 14px; line-height: 1.55; color: var(--muted); margin-top: 8px; }
+body.mode-phone.theme-light .phone-tabs { background: rgba(255,255,255,.9);
+  box-shadow: 0 14px 34px rgba(20,60,35,.2); }
+
+.search-box { display: flex; gap: 10px; }
+.search-box input { flex: 1; min-width: 0; padding: 15px 18px; font-size: 16px;
+  border-radius: 999px; border: 1px solid var(--line); background: var(--input);
+  color: var(--text); outline: none; transition: border-color .2s var(--ease),
+  box-shadow .25s var(--ease); }
+.search-box input:focus { border-color: rgba(34,197,94,.65);
+  box-shadow: 0 0 0 4px var(--brand-soft); }
+.search-box input::placeholder { color: var(--faint); }
+.search-box .btn { border-radius: 999px; padding-left: 24px; padding-right: 24px; }
+.search-status { font-size: 13px; color: var(--muted); margin: 12px 4px; min-height: 16px; }
+
+/* Daftar lagu / antrean: masuk berurutan, tekan terasa */
+.results, .queue-list { display: flex; flex-direction: column; gap: 10px; }
+.result-item, .queue-item { display: flex; gap: 12px; align-items: center;
+  background: var(--card); border: 1px solid var(--line); border-radius: 18px;
+  padding: 10px; box-shadow: 0 4px 16px rgba(0,0,0,.28);
+  animation: rise .5s var(--ease) both; transition: transform .18s var(--spring),
+  background-color .2s var(--ease); }
+.result-item:active, .queue-item:active { transform: scale(.98); background: var(--card2); }
+.results .result-item:nth-child(2), .queue-list .queue-item:nth-child(2) { animation-delay: .04s; }
+.results .result-item:nth-child(3), .queue-list .queue-item:nth-child(3) { animation-delay: .08s; }
+.results .result-item:nth-child(4), .queue-list .queue-item:nth-child(4) { animation-delay: .12s; }
+.results .result-item:nth-child(5), .queue-list .queue-item:nth-child(5) { animation-delay: .16s; }
+.results .result-item:nth-child(6), .queue-list .queue-item:nth-child(6) { animation-delay: .2s; }
+.results .result-item:nth-child(n+7), .queue-list .queue-item:nth-child(n+7) { animation-delay: .24s; }
+.result-item img { width: 92px; height: 52px; object-fit: cover; border-radius: 12px; background: #000; }
+.queue-item img { width: 72px; height: 41px; object-fit: cover; border-radius: 9px; background: #000; }
 .result-info { flex: 1; min-width: 0; }
-.result-title { font-size: 14px; font-weight: 700; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-.result-meta { font-size: 12px; color: #9a9a9a; margin-top: 4px; }
-.result-add { font-size: 22px; width: 40px; height: 40px; border-radius: 50%; border: 0; background: #16a34a; color: #fff; flex-shrink: 0; }
-/* Tombol unduh (⬇) di hasil pencarian: unduh video ke TV (MP4). */
-.result-dl { font-size: 20px; width: 40px; height: 40px; border-radius: 50%; border: 0; background: #1d7a3d; color: #fff; flex-shrink: 0; }
-.result-dl:active { background: #145c2d; }
+.result-title { font-size: 14.5px; font-weight: 700; line-height: 1.35; display: -webkit-box;
+  -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.queue-item .result-title { font-size: 13.5px; }
+.result-meta, .dl-size { font-size: 12px; color: var(--muted); margin-top: 4px; }
+/* Aksi baris lagu: ikon saja tanpa background lingkaran, sama
+   seperti kontrol Home. Mati redup, ditekan/aktif menyala hijau
+   glow dari bentuk ikonnya. Area tap tetap 44px. */
+.result-add, .result-dl, .result-del, .queue-remove {
+  width: 44px; height: 44px; min-width: 44px; padding: 0; border: 0;
+  border-radius: 50%; background: transparent; box-shadow: none;
+  color: #77897d; flex-shrink: 0; line-height: 1; }
+.result-add { font-size: 27px; font-weight: 600; }
+.result-dl { font-size: 21px; }
+.result-del, .queue-remove { font-size: 18px; }
+.result-add:active, .result-dl:active, .result-del:active, .queue-remove:active,
+.result-add.lit, .result-dl.lit { color: var(--brand);
+  filter: drop-shadow(0 0 8px rgba(34,197,94,.9)) drop-shadow(0 0 20px rgba(34,197,94,.45));
+  transform: scale(.88); }
+.result-add.lit, .result-dl.lit { transform: none; }
 .result-dl:disabled { opacity: .55; }
-/* Tombol hapus (🗑) per file di tab Download. Ketuk sekali = bersiap
-   (merah, "Yakin?"), ketuk kedua = hapus beneran. */
-.result-del { font-size: 18px; width: 40px; height: 40px; border-radius: 50%; border: 0; background: #3a3a3a; color: #fff; flex-shrink: 0; }
-.result-del.armed { background: #b91c1c; font-size: 11px; font-weight: 700; }
-body.mode-phone.theme-light .result-del { background: #e4e4e7; color: #171717; }
-body.mode-phone.theme-light .result-del.armed { background: #b91c1c; color: #fff; }
-/* Ukuran file di tab Download (di bawah judul file). */
-.dl-size { font-size: 12px; color: #9a9a9a; margin-top: 2px; }
-.np-card { background: #1a1a1a; border: 1px solid #262626; border-radius: 14px; padding: 14px; margin: 16px 0; }
-.np-label { font-size: 11px; letter-spacing: .12em; color: #9a9a9a; margin-bottom: 6px; }
-.np-title { font-size: 16px; font-weight: 700; line-height: 1.35; }
-.np-progress { position: relative; height: 12px; background: #444; border-radius: 6px; margin: 12px 0 6px; cursor: pointer; }
-.np-progress::before { content: ''; position: absolute; left: 0; right: 0; top: -12px; bottom: -12px; }
-.np-bar { height: 100%; width: 0%; background: #22c55e; border-radius: 6px; }
-.np-time { font-size: 12px; color: #9a9a9a; text-align: right; }
-.np-hint { font-size: 11px; color: #777; margin-top: 4px; }
-.np-controls { display: flex; justify-content: center; gap: 14px; margin: 12px 0; }
-.btn.ctrl { width: 52px; height: 52px; border-radius: 50%; font-size: 20px; padding: 0; background: #2e2e2e; }
-.btn.ctrl.big { width: 64px; height: 64px; font-size: 24px; background: #16a34a; }
-.vol-row { display: flex; align-items: center; gap: 10px; }
-.vol-row input[type=range] { flex: 1; accent-color: #22c55e; }
-#volVal { font-size: 13px; color: #c9c9c9; width: 26px; text-align: right; }
-.queue-sec { margin-top: 8px; }
-.queue-head { display: flex; justify-content: space-between; align-items: center; font-size: 15px; font-weight: 700; margin-bottom: 8px; }
-.queue-list { display: flex; flex-direction: column; gap: 8px; }
-.queue-item { display: flex; gap: 10px; align-items: center; background: #1a1a1a; border: 1px solid #262626; border-radius: 12px; padding: 8px; }
-.phone-footer { display: flex; align-items: center; gap: 8px; margin-top: 24px; padding-top: 16px; border-top: 1px solid #222; }
-.phone-footer .btn { width: auto; margin-top: 0; }
-.phone-version { margin-left: auto; font-size: 12px; color: #666; }
+.result-dl.lit:disabled { opacity: 1; }
+.result-del.armed { width: auto; min-width: 56px; padding: 0 6px;
+  background: transparent; color: #f87171; font-size: 12.5px; font-weight: 800;
+  text-shadow: 0 0 12px rgba(239,68,68,.8);
+  filter: drop-shadow(0 0 8px rgba(239,68,68,.55)); }
+.queue-empty { font-size: 14px; color: var(--muted); text-align: center;
+  padding: 26px 16px; border: 1.5px dashed var(--line); border-radius: 18px; line-height: 1.5; }
+/* Skeleton saat mencari */
+.skel-item { display: flex; gap: 12px; align-items: center; padding: 10px;
+  border-radius: 18px; border: 1px solid var(--line); background: var(--card); }
+.skel-thumb, .skel-line { border-radius: 10px;
+  background: linear-gradient(90deg, var(--card2) 25%, rgba(255,255,255,.09) 50%, var(--card2) 75%);
+  background-size: 800px 100%; animation: shimmer 1.3s linear infinite; }
+.skel-thumb { width: 92px; height: 52px; flex-shrink: 0; }
+.skel-lines { flex: 1; } .skel-line { height: 14px; margin: 6px 0; }
+.skel-line.short { width: 55%; height: 11px; }
 
-/* ---------- About (TV + HP) ---------- */
-.about-modal { position: fixed; inset: 0; background: rgba(0,0,0,.72); display: flex; align-items: center; justify-content: center; z-index: 50; padding: 16px; }
-.about-card { background: #161616; border: 1px solid #2a2a2a; border-radius: 16px; padding: 24px; width: min(92vw, 560px); max-height: 88vh; overflow-y: auto; }
-.about-title { font-size: 22px; font-weight: 800; }
-.about-version { font-size: 13px; color: #8a8a8a; margin: 4px 0 12px; }
-.about-desc { font-size: 15px; line-height: 1.5; color: #c9c9c9; margin-bottom: 14px; }
+/* Kartu sedang diputar + transpose */
+.np-card { background: var(--card);
+  border: 1px solid var(--line); border-radius: 22px; padding: 18px; margin: 16px 0;
+  box-shadow: var(--shadow); animation: rise .5s var(--ease) both; }
+.np-label { font-size: 11px; font-weight: 800; letter-spacing: .18em; color: var(--brand);
+  margin-bottom: 8px; display: flex; align-items: center; gap: 8px; }
+.np-label::before { content: ''; width: 8px; height: 8px; border-radius: 50%;
+  background: var(--brand); animation: pulseDot 1.8s ease-out infinite; }
+.np-title { font-size: 17px; font-weight: 800; line-height: 1.35; }
+.np-progress { position: relative; height: 8px; background: rgba(255,255,255,.12);
+  border-radius: 99px; margin: 16px 0 8px; cursor: pointer; }
+.np-progress::before { content: ''; position: absolute; left: 0; right: 0; top: -14px; bottom: -14px; }
+.np-bar { height: 100%; width: 0%; border-radius: 99px; position: relative;
+  background: linear-gradient(90deg, var(--brand-deep), #4ade80);
+  transition: width .6s linear; }
+.np-bar::after { content: ''; position: absolute; right: -6px; top: 50%; width: 14px; height: 14px;
+  margin-top: -7px; border-radius: 50%; background: #fff;
+  box-shadow: 0 2px 8px rgba(0,0,0,.5); }
+.np-time { font-size: 12.5px; color: var(--muted); text-align: right;
+  font-variant-numeric: tabular-nums; }
+.np-hint { font-size: 11.5px; color: var(--faint); margin-top: 4px; }
+/* Kontrol pemutaran: ikon saja tanpa background (permintaan user
+   21 Des 2026, gaya aplikasi musik modern). Area tap tetap besar
+   (56px, play 72px) walau yang terlihat cuma ikonnya. Mati/netral =
+   redup gelap (tema terang hitam), nyala = cahaya hijau keluar dari
+   bentuk ikonnya sendiri (drop-shadow), tanpa lingkaran hijau.
+   Ikon pause menyala selama lagu diputar sebagai penanda aktif. */
+.np-controls { display: flex; justify-content: center; align-items: center; gap: 10px; margin: 10px 0 2px; }
+.btn.ctrl { width: 56px; height: 56px; min-height: 0; border: 0; border-radius: 50%; font-size: 25px;
+  padding: 0; background: transparent; box-shadow: none; color: #77897d;
+  transition: transform .18s var(--spring), color .15s var(--ease), filter .15s var(--ease); }
+.btn.ctrl.big { width: 72px; height: 72px; font-size: 40px; color: #93a79a;
+  background: transparent; box-shadow: none; }
+.btn.ctrl.big.playing { color: var(--brand); filter: drop-shadow(0 0 10px rgba(34,197,94,.85)) drop-shadow(0 0 26px rgba(34,197,94,.45)); }
+.btn.ctrl:active { color: var(--brand);
+  filter: drop-shadow(0 0 9px rgba(34,197,94,.9)) drop-shadow(0 0 24px rgba(34,197,94,.5));
+  transform: scale(.86); }
+.vol-row { display: flex; align-items: center; gap: 10px; margin-top: 8px; }
+.vol-row input[type=range] { flex: 1; accent-color: var(--brand); height: 44px; }
+#volVal { font-size: 13px; color: var(--muted); width: 28px; text-align: right;
+  font-variant-numeric: tabular-nums; }
+.queue-sec { margin-top: 10px; }
+.queue-head { display: flex; justify-content: space-between; align-items: center;
+  font-size: 16px; font-weight: 800; margin-bottom: 10px; }
+.playlist-play { width: 100%; margin-bottom: 10px; border-radius: 999px; font-size: 16px; padding: 16px; }
+.playlist-status { font-size: 13px; color: var(--muted); margin: 0 4px 10px; min-height: 16px; line-height: 1.45; }
+.phone-footer { display: flex; align-items: center; gap: 8px; margin-top: 28px;
+  padding-top: 18px; border-top: 1px solid var(--line); }
+.phone-footer .btn { width: auto; margin-top: 0; }
+.phone-version { margin-left: auto; font-size: 12px; color: var(--faint); }
+
+/* ---------- Modal (About / Update / Tema / Donasi / Lokal) ---------- */
+.about-modal { position: fixed; inset: 0; background: rgba(2,6,4,.74); display: flex;
+  align-items: center; justify-content: center; z-index: 50; padding: 16px;
+  animation: fadeIn .25s var(--ease) both; }
+.about-card { background: var(--card);
+  border: 1px solid var(--line); border-radius: 24px; padding: 26px;
+  width: min(92vw, 560px); max-height: 88vh; overflow-y: auto; box-shadow: var(--shadow);
+  animation: pop .45s var(--spring) both; }
+.about-title { font-size: 23px; font-weight: 900; }
+.about-version { font-size: 13px; color: var(--faint); margin: 5px 0 12px; }
+.about-desc { font-size: 15px; line-height: 1.55; color: var(--muted); margin-bottom: 14px; }
 .about-list { list-style: none; margin-bottom: 18px; }
-.about-list li { font-size: 14px; line-height: 1.45; color: #d4d4d4; padding: 3px 0; }
-.about-list li::before { content: '✓ '; color: #22c55e; font-weight: 700; }
-.about-close { width: 100%; }
-.about-card .btn.ghost { margin-top: 8px; }
-.update-status { font-size: 13px; color: #9a9a9a; margin: 10px 2px 0; min-height: 16px; }
+.about-list li { font-size: 14.5px; line-height: 1.45; padding: 4px 0; }
+/* centang daftar About sekarang ikon SVG inline di HTML */
+.about-close { width: 100%; border-radius: 999px; }
+.about-card .btn.ghost { margin-top: 10px; }
+.update-status { font-size: 13px; color: var(--muted); margin: 10px 2px 0; min-height: 16px; }
 .update-progress { margin: 12px 2px 4px; }
-.update-progress-track { height: 10px; border-radius: 6px; background: #2a2a2a; overflow: hidden; }
-.update-progress-bar { height: 100%; width: 0; border-radius: 6px; background: #22c55e; }
-.update-progress-text { font-size: 13px; color: #9a9a9a; margin-top: 6px; min-height: 16px; }
-.btn:disabled { opacity: .45; }
-/* di TV: dialog lebih besar biar kebaca dari sofa */
-.mode-tv .about-card { width: min(92vw, 640px); padding: 4vh 3vw; }
+.update-progress-track { height: 10px; border-radius: 99px; background: rgba(255,255,255,.1); overflow: hidden; }
+.update-progress-bar { height: 100%; width: 0; border-radius: 99px;
+  background: linear-gradient(90deg, var(--brand-deep), #4ade80);
+  transition: width .4s var(--ease); }
+.update-progress-text { font-size: 13px; color: var(--muted); margin-top: 6px; min-height: 16px; }
+.mode-tv .about-card { width: min(92vw, 660px); padding: 4vh 3vw; border-radius: 3vh; }
 .mode-tv .about-title { font-size: 5vh; }
 .mode-tv .about-version { font-size: 2.6vh; }
 .mode-tv .about-desc { font-size: 3vh; }
@@ -127,90 +398,37 @@ body.mode-phone.theme-light .result-del.armed { background: #b91c1c; color: #fff
 .mode-tv .update-status { font-size: 2.6vh; }
 .mode-tv .update-progress-track { height: 2vh; }
 .mode-tv .update-progress-text { font-size: 2.6vh; }
-.queue-item img { width: 64px; height: 36px; object-fit: cover; border-radius: 6px; background: #000; }
-.queue-item .result-title { font-size: 13px; }
-.queue-remove { font-size: 18px; width: 34px; height: 34px; border-radius: 50%; border: 0; background: #3a3a3a; color: #fff; flex-shrink: 0; }
-.queue-empty { font-size: 13px; color: #777; padding: 6px 2px; }
+.theme-opt { text-align: left; margin-top: 10px; }
+.theme-opt .theme-check { float: right; color: var(--brand); font-weight: 800; }
+.theme-opt.active { outline: 1px solid rgba(34,197,94,.7); background: transparent;
+  color: var(--brand); text-shadow: 0 0 12px rgba(34,197,94,.5); }
 
-/* ---------- Tema terang, mode HP saja (v1.3.8) ----------
-   Cuma aktif kalau body mode-phone + class theme-light (diatur JS
-   dari pilihan Sistem/Gelap/Terang). TV selalu gelap, tidak kena. */
-.theme-opt { text-align: left; }
-.theme-opt .theme-check { float: right; color: #22c55e; font-weight: 800; }
-.theme-opt.active { outline: 2px solid #16a34a; }
-body.mode-phone.theme-light { background: #f4f4f5; color: #171717; }
-body.mode-phone.theme-light #phoneView { background: #f4f4f5; }
-body.mode-phone.theme-light .btn { background: #e4e4e7; color: #171717; }
-body.mode-phone.theme-light .btn.primary { background: #16a34a; color: #fff; }
-body.mode-phone.theme-light .btn.danger { background: #b91c1c; color: #fff; }
-body.mode-phone.theme-light .btn.danger-outline { background: transparent; border: 1px solid #b91c1c; color: #b91c1c; }
-body.mode-phone.theme-light .btn.ghost { background: transparent; border: 1px solid #a1a1aa; color: #171717; }
-body.mode-phone.theme-light .btn.ctrl { background: #e4e4e7; color: #171717; }
-body.mode-phone.theme-light .btn.ctrl.big { background: #16a34a; color: #fff; }
-body.mode-phone.theme-light .btn.mic { background: #e4e4e7; color: #171717; }
-body.mode-phone.theme-light .btn.mic.on { background: #b91c1c; color: #fff; }
-body.mode-phone.theme-light .search-box input { background: #fff; border: 1px solid #d4d4d8; color: #171717; }
-body.mode-phone.theme-light .search-box input::placeholder { color: #a1a1aa; }
-body.mode-phone.theme-light .result-item,
-body.mode-phone.theme-light .queue-item,
-body.mode-phone.theme-light .np-card { background: #fff; border: 1px solid #e4e4e7; }
-body.mode-phone.theme-light .result-meta,
-body.mode-phone.theme-light .dl-size,
-body.mode-phone.theme-light .conn-msg,
-body.mode-phone.theme-light .search-status,
-body.mode-phone.theme-light .np-label,
-body.mode-phone.theme-light .np-time,
-body.mode-phone.theme-light .np-hint,
-body.mode-phone.theme-light .mic-status,
-body.mode-phone.theme-light .queue-empty { color: #71717a; }
-body.mode-phone.theme-light .np-progress { background: #d4d4d8; }
-body.mode-phone.theme-light .mic-exp { color: #b45309; border: 1px solid #d97706; }
-body.mode-phone.theme-light #micVolVal,
-body.mode-phone.theme-light #volVal { color: #52525b; }
-body.mode-phone.theme-light .queue-remove { background: #e4e4e7; color: #171717; }
-body.mode-phone.theme-light .phone-footer { border-top: 1px solid #e4e4e7; }
-body.mode-phone.theme-light .phone-version { color: #a1a1aa; }
-body.mode-phone.theme-light .about-card { background: #fff; border: 1px solid #e4e4e7; }
-body.mode-phone.theme-light .about-version { color: #a1a1aa; }
-body.mode-phone.theme-light .about-desc { color: #52525b; }
-body.mode-phone.theme-light .about-list li { color: #3f3f46; }
-body.mode-phone.theme-light .update-status,
-body.mode-phone.theme-light .update-progress-text { color: #71717a; }
-body.mode-phone.theme-light .update-progress-track { background: #e4e4e7; }
-
-/* ---------- Tab Cari / Playlist (v1.4.1) ---------- */
-.phone-tabs { display: flex; gap: 8px; margin: 2px 0 14px; }
-.tab-btn { flex: 1; border: 1px solid #2e2e2e; border-radius: 10px; padding: 12px 8px; font-size: 15px; font-weight: 700; background: #1a1a1a; color: #9a9a9a; }
-.tab-btn.active { background: #16a34a; border-color: #16a34a; color: #fff; }
-.playlist-play { width: 100%; margin-bottom: 8px; }
-.playlist-status { font-size: 13px; color: #9a9a9a; margin: 0 2px 10px; min-height: 16px; }
-body.mode-phone.theme-light .tab-btn { background: #fff; border: 1px solid #e4e4e7; color: #71717a; }
-body.mode-phone.theme-light .tab-btn.active { background: #16a34a; border-color: #16a34a; color: #fff; }
-body.mode-phone.theme-light .playlist-status { color: #71717a; }
-
-/* ============ Transpose file lokal (bukan rilis) ============ */
-.local-trial-title { font-size: 18px; font-weight: 800; }
-/* Judul lagu lokal yang sedang diputar di kartu transpose HP. */
-.local-now-title { font-size: 15px; font-weight: 700; line-height: 1.35; margin-top: 6px; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
-.local-trial-sub { font-size: 13px; color: #9a9a9a; line-height: 1.45; margin-top: 6px; }
-.local-trial-row { display: flex; align-items: center; gap: 10px; margin-top: 12px; }
-.local-label { font-size: 14px; color: #c9c9c9; }
-.local-semi { font-size: 20px; font-weight: 800; min-width: 44px; text-align: center; color: #4ade80; }
-.local-status { font-size: 13px; color: #9a9a9a; margin-top: 10px; min-height: 16px; line-height: 1.4; }
-.local-song-sel { flex: 1; min-width: 0; padding: 12px; font-size: 15px; border-radius: 10px; border: 1px solid #2e2e2e; background: #1a1a1a; color: #fff; }
-.local-folder-info { flex: 1; min-width: 0; font-size: 13px; color: #9a9a9a; line-height: 1.4; overflow: hidden; text-overflow: ellipsis; }
-/* Fallback pilih folder (v1.4.4): kotak yang muncul kalau TV tidak
-   punya pemilih folder sistem. Pesan + daftar folder dibuat besar
-   supaya kebaca dari sofa dan tidak kelewat. */
-.local-folder-fallback { margin-top: 12px; padding: 12px; border: 1px solid #8a6d1b; border-radius: 10px; background: #241d08; }
-.local-folder-hint { font-size: 13px; color: #e8b64c; line-height: 1.5; }
-.local-folder-choices { margin-top: 10px; display: flex; flex-direction: column; gap: 8px; max-height: 220px; overflow-y: auto; }
-.local-folder-choice { text-align: left; padding: 10px 12px; font-size: 14px; border-radius: 8px; border: 1px solid #2e2e2e; background: #1a1a1a; color: #fff; cursor: pointer; }
+/* ---------- Transpose file lokal ---------- */
+.local-trial-title { font-size: 19px; font-weight: 900; }
+.local-now-title { font-size: 15.5px; font-weight: 700; line-height: 1.35; margin-top: 4px;
+  overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical; }
+.local-trial-sub { font-size: 13px; color: var(--muted); line-height: 1.5; margin-top: 6px; }
+.local-trial-row { display: flex; align-items: center; gap: 10px; margin-top: 12px; flex-wrap: wrap; }
+.local-label { font-size: 14px; color: var(--muted); }
+.local-semi { font-size: 22px; font-weight: 900; min-width: 46px; text-align: center;
+  color: #4ade80; font-variant-numeric: tabular-nums; }
+.local-status { font-size: 13px; color: var(--muted); margin-top: 10px; min-height: 16px; line-height: 1.45; }
+.local-song-sel { flex: 1; min-width: 0; padding: 13px; font-size: 15px; border-radius: 14px;
+  border: 1px solid var(--line); background: var(--input); color: var(--text); }
+.local-folder-info { flex: 1; min-width: 0; font-size: 13px; color: var(--muted);
+  line-height: 1.4; overflow: hidden; text-overflow: ellipsis; }
+.local-folder-fallback { margin-top: 12px; padding: 14px; border: 1px solid rgba(251,191,36,.4);
+  border-radius: 16px; background: rgba(251,191,36,.07); }
+.local-folder-hint { font-size: 13px; color: var(--amber); line-height: 1.5; }
+.local-folder-choices { margin-top: 10px; display: flex; flex-direction: column; gap: 8px;
+  max-height: 220px; overflow-y: auto; }
+.local-folder-choice { text-align: left; padding: 12px 14px; min-height: 48px; font-size: 14px;
+  border-radius: 12px; border: 1px solid var(--line); background: transparent;
+  color: var(--muted); cursor: pointer; }
 .mode-tv .local-folder-hint { font-size: 2.6vh; }
 .mode-tv .local-folder-choice { font-size: 2.8vh; padding: 1.2vh 1vw; }
 .mode-tv .local-folder-fallback { margin-top: 1.6vh; }
-.about-modal button:focus { outline: 3px solid #4ade80; outline-offset: 2px; }
-/* layar TV: semua serba besar */
 .mode-tv .local-trial-title { font-size: 4.2vh; }
 .mode-tv .local-trial-sub { font-size: 2.6vh; }
 .mode-tv .local-trial-row { gap: 1.2vw; margin-top: 1.6vh; }
@@ -222,13 +440,55 @@ body.mode-phone.theme-light .playlist-status { color: #71717a; }
 .mode-tv .local-trial .btn { font-size: 3vh; padding: 1.4vh 1.6vw; }
 .mode-tv .local-trial .about-close { width: 100%; margin-top: 2vh; }
 
-/* ---------- Popup donasi "Traktir Kopi" (v1.4.8, mode TV saja) ---------- */
+/* ---------- Popup donasi Traktir Kopi (TV saja) ---------- */
 .donate-card { text-align: center; }
-.donate-title { font-size: 22px; font-weight: 800; }
-.donate-sub { font-size: 15px; line-height: 1.5; color: #c9c9c9; margin: 10px 0 14px; }
-.donate-qr { width: min(72vw, 340px); height: auto; background: #fff; padding: 10px; border-radius: 12px; border: 1px solid #2a2a2a; }
-/* di TV: judul, teks, dan QR lebih besar biar kebaca dari sofa dan
-   QR gampang di-scan dari HP */
+.donate-title { font-size: 23px; font-weight: 900; }
+.donate-sub { font-size: 15px; line-height: 1.55; color: var(--muted); margin: 10px 0 16px; }
+.donate-qr { width: min(72vw, 340px); height: auto; background: #fff; padding: 12px;
+  border-radius: 18px; box-shadow: var(--shadow); }
 .mode-tv .donate-title { font-size: 5vh; }
 .mode-tv .donate-sub { font-size: 3vh; }
-.mode-tv .donate-qr { width: min(80vw, 44vh); padding: 1.5vh; border-radius: 2vh; }
+.mode-tv .donate-qr { width: min(80vw, 44vh); padding: 1.5vh; border-radius: 2.4vh; }
+
+/* ---------- Tema terang (HP saja): cukup ganti variabel ---------- */
+body.mode-phone.theme-light {
+  --bg: #eef3f0; --bg2: #f6f9f7; --card: #ffffff; --card2: #e9f0eb;
+  --line: rgba(10,40,22,.1); --text: #14201a; --muted: #5b6f63;
+  --faint: #8ba195; --input: #ffffff; --shadow: 0 10px 28px rgba(20,60,35,.14);
+  --brand-soft: rgba(22,163,74,.12);
+}
+body.mode-phone.theme-light #phoneView {
+  background: radial-gradient(140vw 70vh at 50% -18vh, #cdeed9 0%, var(--bg2) 45%, var(--bg) 78%); }
+body.mode-phone.theme-light .phone-header {
+  background: linear-gradient(180deg, rgba(238,243,240,.94) 55%, rgba(238,243,240,0)); }
+body.mode-phone.theme-light .btn { color: #3d4f44; }
+body.mode-phone.theme-light .btn.danger,
+body.mode-phone.theme-light .btn.danger-outline { color: #dc2626; }
+body.mode-phone.theme-light .btn.primary { color: var(--brand-deep);
+  border-color: rgba(22,163,74,.6); text-shadow: 0 0 10px rgba(22,163,74,.35); }
+body.mode-phone.theme-light .btn:active,
+body.mode-phone.theme-light .tab-btn.active,
+body.mode-phone.theme-light .result-add:active,
+body.mode-phone.theme-light .result-dl:active,
+body.mode-phone.theme-light .result-del:active,
+body.mode-phone.theme-light .queue-remove:active,
+body.mode-phone.theme-light .result-add.lit,
+body.mode-phone.theme-light .result-dl.lit { color: var(--brand-deep);
+  filter: drop-shadow(0 0 7px rgba(22,163,74,.7)) drop-shadow(0 0 17px rgba(22,163,74,.35)); }
+body.mode-phone.theme-light .result-add, body.mode-phone.theme-light .result-dl,
+body.mode-phone.theme-light .result-del, body.mode-phone.theme-light .queue-remove,
+body.mode-phone.theme-light .tab-btn { color: #232d28; }
+body.mode-phone.theme-light .tab-btn.active { color: var(--brand-deep); }
+body.mode-phone.theme-light .result-del.armed { color: #dc2626; }
+body.mode-phone.theme-light .btn.mic.on { color: var(--brand-deep);
+  border-color: rgba(22,163,74,.75); text-shadow: 0 0 12px rgba(22,163,74,.55); }
+body.mode-phone.theme-light .btn.ctrl { color: #232d28; }
+body.mode-phone.theme-light .btn.ctrl.big { color: #101613; }
+body.mode-phone.theme-light .btn.ctrl.big.playing,
+body.mode-phone.theme-light .btn.ctrl:active { color: var(--brand-deep);
+  filter: drop-shadow(0 0 8px rgba(22,163,74,.65)) drop-shadow(0 0 20px rgba(22,163,74,.35)); }
+body.mode-phone.theme-light .np-progress { background: rgba(10,40,22,.14); }
+body.mode-phone.theme-light .update-progress-track { background: rgba(10,40,22,.1); }
+body.mode-phone.theme-light .mic-exp { color: #b45309; background: #f4f8f5; border-color: rgba(217,119,6,.55); }
+body.mode-phone.theme-light .local-semi { color: var(--brand-deep); }
+body.mode-phone.theme-light .about-modal { background: rgba(16,34,24,.45); }

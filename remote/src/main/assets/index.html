@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>Karaoke</title>
+<title>B.O.K — Best Of Karaoke</title>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -11,10 +11,11 @@
 <!-- ============ MODE TV ============ -->
 <div id="tvView" class="hidden">
   <!-- Indikator mic HP (v1.3.0): muncul saat mic HP ON, kecil di pojok -->
-  <div id="micBadge" class="mic-badge hidden">🎤 MIC HP ON</div>
+  <div id="micBadge" class="mic-badge hidden"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2.5" width="6" height="11" rx="3"/><path d="M5.5 10.5a6.5 6.5 0 0 0 13 0"/><path d="M12 17v4"/><path d="M8.5 21h7"/></svg><span>MIC HP ON</span></div>
   <!-- Layar tunggu -->
   <div id="waitScreen" class="wait-screen">
-    <div class="wait-title">🎤 KARAOKE FOR TV</div>
+    <div class="wait-brand">B<span class="dot">.</span>O<span class="dot">.</span>K</div>
+    <div class="wait-title">BEST OF KARAOKE</div>
     <div class="wait-sub">Scan QR dari HP untuk mulai karaoke</div>
     <img id="qrImg" class="qr-img" src="/qr.png" alt="QR pairing">
     <div class="wait-code-label">atau masukkan kode di HP:</div>
@@ -23,21 +24,26 @@
     <div id="waitIp" class="wait-ip"></div>
     <div class="wait-version" id="tvVersion">v1.4.2</div>
     <div class="wait-actions">
-      <button id="btnLocalWait" class="btn ghost-tv">🎵 File Lokal</button>
+      <button id="btnLocalWait" class="btn ghost-tv">File Lokal</button>
       <button id="btnAboutWait" class="btn ghost-tv">About</button>
-      <button id="btnExitWait" class="btn exit-btn">✕ Keluar</button>
+      <button id="btnExitWait" class="btn exit-btn"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg><span>Keluar</span></button>
     </div>
   </div>
   <!-- Layar player -->
   <div id="playerScreen" class="player-screen hidden">
     <div id="playerWrap"><div id="player"></div></div>
+    <!-- Lapisan ketuk transparan: ketuk layar memunculkan overlay 5 detik.
+         Di bawah now-bar, di atas iframe video (kontrol YouTube mati). -->
+    <div id="playerTap" class="player-tap" aria-hidden="true"></div>
     <div id="nowBar" class="now-bar">
       <div class="now-text">
         <div id="nowTitle" class="now-title"></div>
         <div id="nextTitle" class="now-next"></div>
       </div>
-      <button id="btnLocalPlayer" class="btn small">🎵 Nada</button>
-      <button id="btnExitPlayer" class="btn small danger-outline">Keluar</button>
+      <div class="now-actions">
+        <button id="btnLocalPlayer" class="btn tv-chrome-btn"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l10-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></svg><span>Nada</span></button>
+        <button id="btnExitPlayer" class="btn tv-chrome-btn danger-outline"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg><span>Keluar</span></button>
+      </div>
     </div>
   </div>
   <!-- Popup donasi "Traktir Kopi" (v1.4.8, mode TV saja): muncul tiap
@@ -45,7 +51,7 @@
        kembali ke layar tunggu biasa. -->
   <div id="donateModal" class="about-modal hidden">
     <div class="about-card donate-card">
-      <div class="donate-title">☕ Traktir Kopi</div>
+      <div class="donate-title"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 10h11v5a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5z"/><path d="M16 11h1.5a3 3 0 0 1 0 6H16"/><path d="M8 3v3M12 3v3"/></svg><span>Traktir Kopi</span></div>
       <p class="donate-sub">Kalau aplikasi ini membantu, traktir kami kopi lewat QRIS di bawah. Tidak wajib.</p>
       <img id="donateQr" class="donate-qr" src="/qris-donasi.jpg" alt="QRIS Traktir Kopi">
       <button id="btnDonateClose" class="btn primary about-close">Tutup</button>
@@ -56,7 +62,7 @@
 <!-- ============ Transpose file lokal (bukan rilis) ============ -->
 <div id="localModal" class="about-modal hidden">
   <div class="about-card local-trial">
-    <div class="local-trial-title">🎵 File Lokal — Transpose</div>
+    <div class="local-trial-title">File Lokal — Transpose</div>
     <p class="local-trial-sub">Ubah nada lagu/video file lokal per semitone, tempo tetap.
       Audio: MP3, M4A, OGG, WAV, FLAC, AAC. Video: MP4, MKV, WEBM, 3GP.
       Cuma buat file lokal — lagu YouTube tidak bisa di-transpose. Mic HP
@@ -65,16 +71,16 @@
       <select id="localSongSel" class="local-song-sel"></select>
     </div>
     <div class="local-trial-row">
-      <button id="btnLocalPlay" class="btn primary">▶ Putar</button>
-      <button id="btnLocalStop" class="btn">■ Stop</button>
-      <button id="btnLocalDelete" class="btn danger">🗑 Hapus</button>
-      <button id="btnLocalShowVideo" class="btn hidden">📺 Tampilkan video</button>
+      <button id="btnLocalPlay" class="btn primary"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" fill="currentColor" stroke="none"/></svg><span>Putar</span></button>
+      <button id="btnLocalStop" class="btn"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6.5" y="6.5" width="11" height="11" rx="1.5" fill="currentColor" stroke="none"/></svg><span>Stop</span></button>
+      <button id="btnLocalDelete" class="btn danger">Hapus</button>
+      <button id="btnLocalShowVideo" class="btn hidden">Tampilkan video</button>
     </div>
     <div class="local-trial-row">
       <span class="local-label">Nada:</span>
-      <button id="btnLocalDown" class="btn ctrl">−</button>
+      <button id="btnLocalDown" class="btn ctrl" title="Turunkan nada" aria-label="Turunkan nada"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/></svg></button>
       <span id="localSemiVal" class="local-semi">0</span>
-      <button id="btnLocalUp" class="btn ctrl">+</button>
+      <button id="btnLocalUp" class="btn ctrl" title="Naikkan nada" aria-label="Naikkan nada"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
       <button id="btnLocalReset" class="btn">Reset 0</button>
     </div>
     <!-- Progres unduhan (diperintah dari HP, dikerjakan TV): bar +
@@ -92,63 +98,21 @@
 <!-- ============ MODE PHONE ============ -->
 <div id="phoneView" class="hidden">
   <header class="phone-header">
-    <div class="phone-title">🎤 B.O.K — Best Of Karaoke</div>
+    <div class="phone-title"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2.5" width="6" height="11" rx="3"/><path d="M5.5 10.5a6.5 6.5 0 0 0 13 0"/><path d="M12 17v4"/><path d="M8.5 21h7"/></svg> B<span class="dot">.</span>O<span class="dot">.</span>K<small>BEST OF KARAOKE</small></div>
     <div class="conn-right">
-      <button id="btnTheme" class="btn small" title="Tema tampilan">🎨 Sistem</button>
+      <button id="btnTheme" class="btn small" title="Tema tampilan"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 7h9M18 7h1M5 17h3M12 17h7"/><circle cx="16" cy="7" r="2.2"/><circle cx="10" cy="17" r="2.2"/></svg><span>Tema: Sistem</span></button>
       <button id="btnDisconnect" class="btn small danger-outline">Putus</button>
       <div id="connDot" class="conn-dot off" title="status koneksi"></div>
     </div>
   </header>
   <div id="connMsg" class="conn-msg">Menghubungkan ke TV…</div>
 
-  <!-- Mic HP (v1.3.0, default volume 50% sejak v1.3.1): ON = suara HP
-       dikirim ke TV, keluar lewat speaker TV. OFF = pakai mic wireless
-       beneran di sisi TV. Slider di samping tombol = volume mic
-       (0-100%), berlaku langsung saat mic ON. -->
-  <section class="mic-sec">
-    <div class="mic-row">
-      <button id="btnMic" class="btn mic">🎤 Mic HP: OFF</button>
-      <span class="mic-exp">fitur eksperimental</span>
-      <input id="micVolSlider" type="range" min="0" max="100" value="50" title="Volume mic">
-      <span id="micVolVal">50</span>
-    </div>
-    <div id="micStatus" class="mic-status"></div>
+  <div id="tabHome">
+  <section id="homeEmpty" class="np-card home-empty">
+    <div class="np-label">SIAP KARAOKE</div>
+    <div class="np-title">Belum ada lagu yang diputar</div>
+    <p class="home-empty-sub">Cari lagu di tab Musik, ketuk untuk langsung putar di TV. Kontrol, volume, mic, dan nada semua ada di sini.</p>
   </section>
-
-  <!-- Transpose file lokal (bukan rilis): putar lagu/video lokal
-       di TV, ubah nadanya dari HP. Daftar lagu datang dari TV
-       (folder pilihan + folder bawaan). Lagu YouTube tidak bisa
-       di-transpose. -->
-  <section class="np-card">
-    <div class="np-label">🎵 FILE LOKAL — TRANSPOSE</div>
-    <div id="localNowTitleP" class="local-now-title">Belum ada lagu lokal yang diputar</div>
-    <div class="local-trial-row">
-      <span class="local-label">Nada:</span>
-      <button id="btnLocalDownP" class="btn ctrl">−</button>
-      <span id="localSemiValP" class="local-semi">0</span>
-      <button id="btnLocalUpP" class="btn ctrl">+</button>
-      <button id="btnLocalResetP" class="btn">Reset 0</button>
-    </div>
-    <div id="localFolderInfoP" class="local-status"></div>
-    <div id="localStatusP" class="local-status"></div>
-  </section>
-
-  <!-- v1.4.1: dua tab kiri-kanan. Kiri = Cari (pencarian + sedang
-       diputar), kanan = Playlist (antrean tersimpan di HP). -->
-  <nav class="phone-tabs">
-    <button id="tabBtnCari" class="tab-btn active">🔍 Cari</button>
-    <button id="tabBtnPlaylist" class="tab-btn">🎵 Playlist (<span id="tabPlaylistCount">0</span>)</button>
-    <button id="tabBtnDownload" class="tab-btn">⬇ Download (<span id="tabDownloadCount">0</span>)</button>
-  </nav>
-
-  <div id="tabCari">
-  <section class="search-box">
-    <input id="searchInput" type="search" placeholder="Cari lagu karaoke…" enterkeyhint="search">
-    <button id="searchBtn" class="btn primary">Cari</button>
-  </section>
-  <div id="searchStatus" class="search-status"></div>
-  <div id="results" class="results"></div>
-
   <section id="npCard" class="np-card hidden">
     <div class="np-label">SEDANG DIPUTAR</div>
     <div id="npTitle" class="np-title">—</div>
@@ -156,33 +120,51 @@
     <div id="npTime" class="np-time">0:00 / 0:00</div>
     <div class="np-hint">ketuk bilah di atas untuk loncat ke bagian lagu</div>
     <div class="np-controls">
-      <button id="btnPrev" class="btn ctrl" title="Sebelumnya">⏮</button>
-      <button id="btnPlayPause" class="btn ctrl big" title="Putar/Jeda">⏸</button>
-      <button id="btnNext" class="btn ctrl" title="Berikutnya">⏭</button>
-      <button id="btnReplay" class="btn ctrl" title="Putar ulang">↺</button>
+      <button id="btnPrev" class="btn ctrl" title="Sebelumnya" aria-label="Sebelumnya"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 5v14"/><path d="M19 5.5v13L9.5 12z" fill="currentColor" stroke="none"/></svg></button>
+      <button id="btnPlayPause" class="btn ctrl big" title="Putar/Jeda" aria-label="Putar atau jeda"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6.5" y="5" width="4" height="14" rx="1" fill="currentColor" stroke="none"/><rect x="13.5" y="5" width="4" height="14" rx="1" fill="currentColor" stroke="none"/></svg></button>
+      <button id="btnNext" class="btn ctrl" title="Berikutnya" aria-label="Berikutnya"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 5v14"/><path d="M5 5.5v13L14.5 12z" fill="currentColor" stroke="none"/></svg></button>
+      <button id="btnReplay" class="btn ctrl" title="Putar ulang" aria-label="Putar ulang"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 9a8 8 0 1 1-.6 6"/><path d="M4 4v5h5"/></svg></button>
     </div>
     <div class="vol-row">
-      <span>🔈</span>
+      <span class="vol-ic" aria-hidden="true"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10v4h3.5L12 18V6l-4.5 4z" fill="currentColor" stroke="none"/><path d="M15.5 9.5a4 4 0 0 1 0 5"/></svg></span>
       <input id="volSlider" type="range" min="0" max="100" value="80">
-      <span>🔊</span>
+      <span class="vol-ic" aria-hidden="true"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10v4h3.5L12 18V6l-4.5 4z" fill="currentColor" stroke="none"/><path d="M15.5 9.5a4 4 0 0 1 0 5"/><path d="M18 7a7.5 7.5 0 0 1 0 10"/></svg></span>
       <span id="volVal">80</span>
     </div>
   </section>
+  <section class="np-card">
+    <div class="np-label">FILE LOKAL — TRANSPOSE</div>
+    <div id="localNowTitleP" class="local-now-title">Belum ada lagu lokal yang diputar</div>
+    <div class="local-trial-row">
+      <span class="local-label">Nada:</span>
+      <button id="btnLocalDownP" class="btn ctrl" title="Turunkan nada" aria-label="Turunkan nada"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/></svg></button>
+      <span id="localSemiValP" class="local-semi">0</span>
+      <button id="btnLocalUpP" class="btn ctrl" title="Naikkan nada" aria-label="Naikkan nada"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+      <button id="btnLocalResetP" class="btn">Reset 0</button>
+    </div>
+    <div id="localFolderInfoP" class="local-status"></div>
+    <div id="localStatusP" class="local-status"></div>
+  </section>
+  <section class="mic-sec">
+    <div class="mic-row">
+      <div class="mic-btn-wrap">
+        <button id="btnMic" class="btn mic"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2.5" width="6" height="11" rx="3"/><path d="M5.5 10.5a6.5 6.5 0 0 0 13 0"/><path d="M12 17v4"/><path d="M8.5 21h7"/></svg><span>Mic HP: OFF</span></button>
+        <span class="mic-exp">fitur eksperimental</span>
+      </div>
+      <input id="micVolSlider" type="range" min="0" max="100" value="50" title="Volume mic">
+      <span id="micVolVal">50</span>
+    </div>
+    <div id="micStatus" class="mic-status"></div>
+  </section>
   </div>
 
-  <div id="tabPlaylist" class="hidden">
-  <!-- v1.4.1: playlist tersimpan di HP. Tombol ini SATU-SATUNYA jalan
-       playlist masuk ke TV, tidak ada kirim otomatis saat sambung. -->
-  <button id="btnPlayPlaylist" class="btn primary playlist-play">▶ Putar playlist ke TV</button>
-  <div id="playlistStatus" class="playlist-status"></div>
-  <section class="queue-sec">
-    <div class="queue-head">
-      <span>Playlist (<span id="queueCount">0</span>)</span>
-      <button id="btnClearQueue" class="btn small danger">Bersihkan</button>
-    </div>
-    <div id="queueList" class="queue-list"></div>
+  <div id="tabCari" class="hidden">
+  <section class="search-box">
+    <input id="searchInput" type="search" placeholder="Cari lagu karaoke…" enterkeyhint="search">
+    <button id="searchBtn" class="btn primary"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg><span>Cari</span></button>
   </section>
-  <button id="btnDeleteSaved" class="btn ghost small danger-outline">Hapus simpanan playlist</button>
+  <div id="searchStatus" class="search-status"></div>
+  <div id="results" class="results"></div>
   </div>
 
   <div id="tabDownload" class="hidden">
@@ -198,7 +180,22 @@
     <div class="queue-head"><span>Download (<span id="downloadCount">0</span>)</span></div>
     <div id="downloadList" class="queue-list"></div>
   </section>
-  <div class="playlist-status">File tersimpan di TV. Ketuk ⬇ di hasil pencarian buat mengunduh video ke TV. Ketuk 🗑 di file buat menghapusnya.</div>
+  <div class="playlist-status">File tersimpan di TV. Ketuk ikon unduh <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"/><path d="m6.5 10.5 5.5 5.5 5.5-5.5"/><path d="M4.5 20h15"/></svg> di hasil pencarian buat mengunduh video ke TV. Ketuk ikon hapus <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg> di file buat menghapusnya.</div>
+  </div>
+
+  <div id="tabPlaylist" class="hidden">
+  <!-- v1.4.1: playlist tersimpan di HP. Tombol ini SATU-SATUNYA jalan
+       playlist masuk ke TV, tidak ada kirim otomatis saat sambung. -->
+  <button id="btnPlayPlaylist" class="btn primary playlist-play"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" fill="currentColor" stroke="none"/></svg><span>Putar playlist ke TV</span></button>
+  <div id="playlistStatus" class="playlist-status"></div>
+  <section class="queue-sec">
+    <div class="queue-head">
+      <span>Playlist (<span id="queueCount">0</span>)</span>
+      <button id="btnClearQueue" class="btn small danger">Bersihkan</button>
+    </div>
+    <div id="queueList" class="queue-list"></div>
+  </section>
+  <button id="btnDeleteSaved" class="btn ghost small danger-outline">Hapus simpanan playlist</button>
   </div>
 
   <button id="btnRescan" class="btn ghost hidden" onclick="rescanQr()">Scan Ulang QR TV</button>
@@ -208,21 +205,30 @@
     <button id="btnExitPhone" class="btn ghost small danger-outline">Keluar</button>
     <span class="phone-version" id="phoneVersion">v1.4.2</span>
   </footer>
+
+  <!-- Tab bar bawah (tes UI 2026-12): Home, Musik, Download, Playlist. -->
+  <nav class="phone-tabs" id="phoneTabs">
+    <span class="tab-indicator" id="tabIndicator"></span>
+    <button id="tabBtnHome" class="tab-btn active"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/></svg><span>Home</span></button>
+    <button id="tabBtnCari" class="tab-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg><span>Musik</span></button>
+    <button id="tabBtnDownload" class="tab-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m6 11 6 6 6-6"/><path d="M4 21h16"/></svg><span>Download</span><span class="tab-badge hidden" id="tabDownloadCount">0</span></button>
+    <button id="tabBtnPlaylist" class="tab-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h13M8 12h13M8 18h13"/><circle cx="4" cy="6" r="1" fill="currentColor"/><circle cx="4" cy="12" r="1" fill="currentColor"/><circle cx="4" cy="18" r="1" fill="currentColor"/></svg><span>Playlist</span><span class="tab-badge hidden" id="tabPlaylistCount">0</span></button>
+  </nav>
 </div>
 
 <!-- ============ ABOUT (dipakai TV + HP) ============ -->
 <div id="aboutModal" class="about-modal hidden">
   <div class="about-card">
-    <div id="aboutTitle" class="about-title">🎤 B.O.K — Best Of Karaoke</div>
+    <div id="aboutTitle" class="about-title">B.O.K — Best Of Karaoke</div>
     <div id="aboutVersion" class="about-version">Versi 1.1.0</div>
     <p class="about-desc">Best Of Karaoke di TV, dikontrol dari HP. Cari lagu tanpa mengganggu layar yang sedang karaoke, dan susun playlist untuk putaran berikutnya.</p>
     <ul class="about-list">
-      <li>Cari lagu dari HP tanpa ganggu layar</li>
-      <li>Susun playlist untuk putaran berikutnya</li>
-      <li>Pasang &amp; konek mudah — scan QR sekali</li>
-      <li>Ringan di perangkat</li>
-      <li>Support Android 7 ke atas, HP lawas pun bisa</li>
-      <li>Tanpa API · Tanpa login · Gratis</li>
+      <li><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>Cari lagu dari HP tanpa ganggu layar</span></li>
+      <li><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>Susun playlist untuk putaran berikutnya</span></li>
+      <li><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>Pasang &amp; konek mudah — scan QR sekali</span></li>
+      <li><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>Ringan di perangkat</span></li>
+      <li><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>Support Android 7 ke atas, HP lawas pun bisa</span></li>
+      <li><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>Tanpa API · Tanpa login · Gratis</span></li>
     </ul>
     <button id="btnAboutClose" class="btn primary about-close">Tutup</button>
     <button id="btnCheckUpdate" class="btn ghost about-close">Cek update</button>
@@ -249,15 +255,15 @@
 <!-- ============ TEMA (mode HP saja, v1.3.8) ============ -->
 <div id="themeModal" class="about-modal hidden">
   <div class="about-card">
-    <div class="about-title">🎨 Tema tampilan</div>
+    <div class="about-title">Tema tampilan</div>
     <p class="about-desc">Pilih tampilan Remote. "Sistem" ikut pengaturan HP.</p>
-    <button class="btn theme-opt about-close" data-theme-opt="system">🖥️ Sistem<span class="theme-check"></span></button>
-    <button class="btn theme-opt about-close" data-theme-opt="dark">🌙 Gelap<span class="theme-check"></span></button>
-    <button class="btn theme-opt about-close" data-theme-opt="light">☀️ Terang<span class="theme-check"></span></button>
+    <button class="btn theme-opt about-close" data-theme-opt="system">Sistem<span class="theme-check"></span></button>
+    <button class="btn theme-opt about-close" data-theme-opt="dark">Gelap<span class="theme-check"></span></button>
+    <button class="btn theme-opt about-close" data-theme-opt="light">Terang<span class="theme-check"></span></button>
     <button id="btnThemeClose" class="btn ghost about-close">Tutup</button>
   </div>
 </div>
 
-<script src="app.js?v=1.4.8"></script>
+<script src="app.js?v=ui20261221"></script>
 </body>
 </html>

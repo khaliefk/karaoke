@@ -18,6 +18,8 @@ RELEASE_KEYSTORE="$KARAOKE/release.keystore"
 RELEASE_PASS_FILE="$KARAOKE/.release-keystore-pass"
 KEYSTORE="$KARAOKE/debug.keystore"
 LIBS="$KARAOKE/libs"
+# versionCode dari manifest TV, dipakai verifikasi hasil build di akhir.
+VERSION_CODE=$(grep -o 'android:versionCode="[0-9]*"' "$KARAOKE/tv/src/main/AndroidManifest.xml" | grep -o '[0-9]*')
 export PATH="$JDK/bin:$PATH"
 mkdir -p "$KARAOKE/apks"
 
@@ -84,11 +86,10 @@ man = open(root + '/tv/src/main/AndroidManifest.xml').read()
 vn = re.search(r'android:versionName="([^"]+)"', man).group(1)
 vc = int(re.search(r'android:versionCode="(\d+)"', man).group(1))
 vj = root + '/version.json'
-notes = ''
 try:
     notes = json.load(open(vj)).get('notes', '')
 except Exception:
-    pass
+    notes = ''
 data = {
     'version': vn,
     'code': vc,
@@ -113,5 +114,16 @@ build_app remote \
     "$LIBS/core-3.5.2.jar" \
     "$LIBS/Java-WebSocket-1.5.4.jar" \
     "$LIBS/slf4j-api-1.7.36.jar"
+
+# Verifikasi hasil build: paket, versionCode, penanda tangan, dan aset web
+# di dalam APK harus sama persis dengan sumber. Ini menangkap APK yang
+# ketinggalan dari sumbernya sebelum sempat diunggah.
+python3 "$KARAOKE/tools/verify-apk.py" "$KARAOKE/apks/bok-tv.apk" \
+    --expect-package com.khalief.karaoke.tv --expect-code "$VERSION_CODE" \
+    --assets "$KARAOKE/tv/src/main/assets"
+python3 "$KARAOKE/tools/verify-apk.py" "$KARAOKE/apks/bok-remote.apk" \
+    --expect-package com.khalief.karaoke.remote --expect-code "$VERSION_CODE" \
+    --assets "$KARAOKE/remote/src/main/assets"
+python3 "$KARAOKE/tools/verify-apk.py" "$KARAOKE/apks/bok-tv.apk" "$KARAOKE/apks/bok-remote.apk" --same-signer
 
 echo "SELESAI"
