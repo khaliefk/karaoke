@@ -7,7 +7,7 @@
 ### B.O.K TV + B.O.K Remote
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![Versi](https://img.shields.io/badge/Versi-2.0.1-brightgreen.svg)](https://github.com/khaliefk/karaoke/releases/tag/v2.0.1)
+[![Versi](https://img.shields.io/badge/Versi-2.2.0-brightgreen.svg)](https://github.com/khaliefk/karaoke/releases/tag/v2.2.0)
 [![Platform](https://img.shields.io/badge/Platform-Android%20TV%20%2B%20Android-blue.svg)](https://karaoke.khaliefk.web.id)
 [![Unduh](https://img.shields.io/badge/Unduh-karaoke.khaliefk.web.id-orange.svg)](https://karaoke.khaliefk.web.id)
 
@@ -67,7 +67,7 @@ Yang dibutuhkan: JDK 17 di `~/.local/jdk17` dan Android SDK (platform 34 + build
 
 ## Unduh
 
-- [B.O.K 2.0.1 di GitHub Releases](https://github.com/khaliefk/karaoke/releases/tag/v2.0.1) - bok-tv.apk untuk TV, bok-remote.apk untuk HP
+- [B.O.K 2.2.0 di GitHub Releases](https://github.com/khaliefk/karaoke/releases/tag/v2.2.0) - bok-tv.apk untuk TV, bok-remote.apk untuk HP
 - [karaoke.khaliefk.web.id](https://karaoke.khaliefk.web.id) - halaman unduhan resmi
 - [v1.4.12](https://github.com/khaliefk/karaoke/releases/tag/v1.4.12) - versi terakhir dari versi 1, untuk pengguna lama yang belum pindah
 

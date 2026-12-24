@@ -160,7 +160,7 @@
     ws.onopen = function () {
       wsOk = true;
       send({ type: 'auth', role: MODE, code: CODE });
-      if (MODE === 'phone') { loadSavedPlaylist(); renderPlaylist(); send({ type: 'get_state' }); }
+      if (MODE === 'phone') { loadSavedPlaylist(); renderPlaylist(); send({ type: 'get_state' }); lyricPushSettings(); }
       var d = $('btnDisconnect'); if (d) d.classList.remove('hidden');
       setConn(true, 'Terhubung ke TV');
     };
@@ -239,6 +239,300 @@
 
   function send(obj) {
     if (ws && ws.readyState === 1) ws.send(JSON.stringify(obj));
+  }
+
+  /* ================= Mode Lirik =================
+     Lirik sinkron dari LRCLIB (API publik, tanpa kunci). TV menampilkan
+     lirik menutupi video, player YouTube tetap hidup di belakang jadi
+     audio jalan terus. HP mengatur lewat tab Lirik: mode Video/Lirik,
+     gaya, warna aksen, warna background, delay per lagu. Setting
+     tersimpan localStorage di HP dan TV, dikirim HP -> TV lewat WS
+     'lyric_settings', TV membalas lewat broadcast state.lyric. */
+  var LYRIC_SET_KEY = 'karaokeLyricSettings.v1';
+  var LYRIC_DELAY_KEY = 'karaokeLyricDelay.v1';
+  var LYRIC_CACHE_KEY = 'karaokeLyricCache.v1';
+  var LYRIC_STYLES = ['blok', 'tebal', 'garis', 'glow', 'baris'];
+  var LYRIC_COLORS = ['#fbbf24', '#4ade80', '#38bdf8', '#fb7185', '#fb923c', '#c084fc', '#ffffff'];
+  var LYRIC_BGS = ['#000000', '#070b09', '#0b1026', '#1a0b2e', '#260b12', '#101418', '#2a1a05'];
+  var lyricSet = { mode: 'video', style: 'blok', color: '#fbbf24', bg: '#070b09' };
+  var lyricDelays = {};
+  var lyricLines = null;        // [{t, text}] lagu sekarang, null = belum ada
+  var lyricStatus = 'idle';     // idle | loading | ok | notfound | error
+  var lyricSongKey = '';        // kunci lagu yang liriknya dimuat
+  var lyricFetchSeq = 0;
+  var lyricActiveIdx = -2, lyricWordIdx = -2;
+  var lyricLocalChangeAt = 0;   // HP: jangan ditimpa broadcast sesaat
+  var phonePosAt = 0, phonePosBase = 0, phonePlaying = false;
+
+  function lyricLoadStored() {
+    try {
+      var s = JSON.parse(localStorage.getItem(LYRIC_SET_KEY) || '{}');
+      if (s.mode === 'lirik' || s.mode === 'video') lyricSet.mode = s.mode;
+      if (LYRIC_STYLES.indexOf(s.style) >= 0) lyricSet.style = s.style;
+      if (LYRIC_COLORS.indexOf(s.color) >= 0) lyricSet.color = s.color;
+      if (LYRIC_BGS.indexOf(s.bg) >= 0) lyricSet.bg = s.bg;
+    } catch (e) {}
+    try { lyricDelays = JSON.parse(localStorage.getItem(LYRIC_DELAY_KEY) || '{}') || {}; }
+    catch (e) { lyricDelays = {}; }
+  }
+  function lyricSaveStored() {
+    try { localStorage.setItem(LYRIC_SET_KEY, JSON.stringify(lyricSet)); } catch (e) {}
+    try { localStorage.setItem(LYRIC_DELAY_KEY, JSON.stringify(lyricDelays)); } catch (e) {}
+  }
+  function lyricCurrentSong() {
+    if (MODE === 'tv') {
+      if (current) return { key: current.videoId || current.title, title: current.title || '' };
+      if (localPlaying) return { key: 'local:' + (localId || localTitle), title: localTitle || '' };
+      return null;
+    }
+    if (lastState && lastState.current)
+      return { key: lastState.current.videoId || lastState.current.title, title: lastState.current.title || '' };
+    if (lastState && lastState.local && (lastState.local.playing || lastState.local.paused))
+      return { key: 'local:' + (lastState.local.id || lastState.local.title), title: lastState.local.title || '' };
+    return null;
+  }
+  function lyricDelay() {
+    var s = lyricCurrentSong();
+    var d = s ? parseFloat(lyricDelays[s.key]) : 0;
+    return isNaN(d) ? 0 : d;
+  }
+  function lyricApplyVisual() {
+    document.body.setAttribute('data-lyric-style', lyricSet.style);
+    document.body.style.setProperty('--lyric-acc', lyricSet.color);
+    document.body.style.setProperty('--lyric-bg', lyricSet.bg);
+    var scr = $('lyricScreen');
+    if (scr) scr.classList.toggle('hidden', !(MODE === 'tv' && lyricSet.mode === 'lirik' && playerVisible()));
+    var mv = $('lyricModeVideo'), ml = $('lyricModeLirik');
+    if (mv) mv.classList.toggle('sel', lyricSet.mode === 'video');
+    if (ml) ml.classList.toggle('sel', lyricSet.mode === 'lirik');
+    var opts = document.querySelectorAll('button[data-lyric-style]');
+    for (var i = 0; i < opts.length; i++)
+      opts[i].classList.toggle('sel', opts[i].getAttribute('data-lyric-style') === lyricSet.style);
+    var cols = document.querySelectorAll('[data-lyric-color]');
+    for (var j = 0; j < cols.length; j++)
+      cols[j].classList.toggle('sel', cols[j].getAttribute('data-lyric-color') === lyricSet.color);
+    var bgs = document.querySelectorAll('[data-lyric-bg]');
+    for (var k = 0; k < bgs.length; k++)
+      bgs[k].classList.toggle('sel', bgs[k].getAttribute('data-lyric-bg') === lyricSet.bg);
+    lyricRenderDelay();
+    lyricRenderStatus();
+  }
+  function lyricRenderDelay() {
+    var d = lyricDelay();
+    var v = $('lyricDelayVal');
+    if (v) v.textContent = (d > 0 ? '+' : '') + d.toFixed(1).replace('.', ',') + ' dtk';
+    var sl = $('lyricDelaySlider');
+    if (sl && document.activeElement !== sl) sl.value = Math.round(d * 1000);
+  }
+  function lyricRenderStatus() {
+    var song = lyricCurrentSong();
+    var msg = '';
+    if (!song) msg = 'Putar lagu dulu, liriknya muncul di sini.';
+    else if (lyricStatus === 'loading') msg = 'Mencari lirik…';
+    else if (lyricStatus === 'notfound') msg = 'Lirik sinkron lagu ini tidak ketemu. Tetap bisa balik ke mode Video.';
+    else if (lyricStatus === 'error') msg = 'Gagal mengambil lirik, cek internet TV/HP. Mode Video tetap jalan.';
+    else if (lyricStatus === 'ok' && lyricSet.mode === 'video') msg = 'Lirik ketemu. Ketuk "Lirik saja" buat menampilkannya di TV.';
+    var st = $('lyricStatusTv'); if (st) st.textContent = MODE === 'tv' ? msg : '';
+    var sp = $('lyricStatusP'); if (sp) sp.textContent = msg;
+    var tp = $('lyricTitleP');
+    if (tp) tp.textContent = song ? song.title : 'Belum ada lagu yang diputar';
+    var tt = $('lyricTitleTv');
+    if (tt) tt.textContent = song ? song.title : '';
+  }
+  function lyricCleanTitle(title) {
+    var t = ' ' + (title || '') + ' ';
+    t = t.replace(/\[[^\]]*\]/g, ' ').replace(/\([^)]*\)/g, ' ');
+    t = t.replace(/\b(karaoke|official|video|audio|lyrics?|lirik|instrumental|no vocal|minus one|hd|4k|mv|music video|cover|version|versi|tanpa vokal)\b/gi, ' ');
+    t = t.replace(/[|•·]+/g, ' ').replace(/\s+/g, ' ').trim();
+    return t;
+  }
+  function lyricParseLrc(lrc) {
+    var out = [];
+    String(lrc || '').split(/\r?\n/).forEach(function (row) {
+      var m = row.match(/\[(\d+):(\d+(?:[.:]\d+)?)\]\s*(.*)/);
+      if (!m) return;
+      var t = parseInt(m[1], 10) * 60 + parseFloat(m[2].replace(':', '.'));
+      var text = m[3].trim();
+      if (text) out.push({ t: t, text: text });
+    });
+    out.sort(function (a, b) { return a.t - b.t; });
+    return out;
+  }
+  function lyricCacheGet(key) {
+    try {
+      var c = JSON.parse(localStorage.getItem(LYRIC_CACHE_KEY) || '{}');
+      return c[key] || null;
+    } catch (e) { return null; }
+  }
+  function lyricCacheSet(key, val) {
+    try {
+      var c = JSON.parse(localStorage.getItem(LYRIC_CACHE_KEY) || '{}');
+      c[key] = val;
+      var keys = Object.keys(c);
+      while (keys.length > 60) { delete c[keys.shift()]; }
+      localStorage.setItem(LYRIC_CACHE_KEY, JSON.stringify(c));
+    } catch (e) {}
+  }
+  function lyricEnsureSong() {
+    var song = lyricCurrentSong();
+    if (!song) {
+      if (lyricSongKey) { lyricSongKey = ''; lyricLines = null; lyricStatus = 'idle'; lyricActiveIdx = -2; lyricRenderStage(true); }
+      lyricRenderStatus();
+      return;
+    }
+    if (song.key === lyricSongKey) { lyricRenderStatus(); return; }
+    lyricSongKey = song.key;
+    lyricLines = null; lyricActiveIdx = -2; lyricWordIdx = -2;
+    var cached = lyricCacheGet(song.key);
+    if (cached) {
+      lyricLines = cached.lines && cached.lines.length ? cached.lines : null;
+      lyricStatus = lyricLines ? 'ok' : 'notfound';
+      lyricRenderStage(true); lyricRenderStatus(); lyricRenderDelay();
+      return;
+    }
+    lyricStatus = 'loading';
+    lyricRenderStage(true); lyricRenderStatus(); lyricRenderDelay();
+    var seq = ++lyricFetchSeq;
+    var q = lyricCleanTitle(song.title);
+    if (!q) { lyricStatus = 'notfound'; lyricRenderStatus(); return; }
+    fetch('https://lrclib.net/api/search?q=' + encodeURIComponent(q))
+      .then(function (r) { if (!r.ok) throw new Error('http ' + r.status); return r.json(); })
+      .then(function (arr) {
+        if (seq !== lyricFetchSeq) return;
+        var best = null;
+        (arr || []).forEach(function (it) {
+          if (!it || !it.syncedLyrics) return;
+          if (!best) { best = it; return; }
+          var dur = MODE === 'tv' ? duration : (lastState ? lastState.duration : 0);
+          if (dur > 0 && it.duration && best.duration &&
+              Math.abs(it.duration - dur) < Math.abs(best.duration - dur)) best = it;
+        });
+        var lines = best ? lyricParseLrc(best.syncedLyrics) : [];
+        lyricLines = lines.length ? lines : null;
+        lyricStatus = lyricLines ? 'ok' : 'notfound';
+        lyricCacheSet(song.key, { lines: lines });
+        lyricRenderStage(true); lyricRenderStatus();
+        if (MODE === 'tv') broadcast();
+      })
+      .catch(function () {
+        if (seq !== lyricFetchSeq) return;
+        lyricStatus = 'error';
+        lyricRenderStage(true); lyricRenderStatus();
+        if (MODE === 'tv') broadcast();
+      });
+  }
+  function lyricPosition() {
+    if (MODE === 'tv') {
+      if (localPlaying) { var p = localPosition(); return p ? p.position : position; }
+      if (player && playerReady) { try { return player.getCurrentTime() || 0; } catch (e) {} }
+      return position;
+    }
+    if (!phonePlaying) return phonePosBase;
+    return phonePosBase + (Date.now() - phonePosAt) / 1000;
+  }
+  function lyricStageEl() { return MODE === 'tv' ? $('lyricStageTv') : $('lyricStageP'); }
+  function lyricRenderStage(force) {
+    var stage = lyricStageEl();
+    if (!stage) return;
+    var t = lyricPosition() + lyricDelay();
+    var idx = -1;
+    if (lyricLines) {
+      for (var i = 0; i < lyricLines.length; i++) {
+        if (lyricLines[i].t <= t) idx = i; else break;
+      }
+    }
+    var wordIdx = -1;
+    if (lyricLines && idx >= 0) {
+      var start = lyricLines[idx].t;
+      var end = idx + 1 < lyricLines.length ? lyricLines[idx + 1].t : start + 5;
+      var words = lyricLines[idx].text.split(/\s+/).length;
+      wordIdx = Math.min(words - 1, Math.max(0, Math.floor((t - start) / Math.max(.1, end - start) * words)));
+    }
+    if (!force && idx === lyricActiveIdx && wordIdx === lyricWordIdx) return;
+    lyricActiveIdx = idx; lyricWordIdx = wordIdx;
+    stage.innerHTML = '';
+    if (!lyricLines) return;
+    for (var j = Math.max(0, idx - 1); j < Math.min(lyricLines.length, idx + 3); j++) {
+      if (idx < 0 && j > 2) break;
+      var d = document.createElement('div');
+      d.className = 'lyric-line' + (j === idx ? ' active' : j < idx ? ' done' : '');
+      if (j === idx) {
+        lyricLines[j].text.split(/\s+/).forEach(function (w, wi) {
+          var s = document.createElement('span');
+          s.className = 'lyric-word' + (wi <= wordIdx ? ' on' : '');
+          s.textContent = w;
+          d.appendChild(s);
+          d.appendChild(document.createTextNode(' '));
+        });
+      } else {
+        d.textContent = lyricLines[j].text;
+      }
+      stage.appendChild(d);
+    }
+  }
+  function lyricTick() {
+    if (lyricSet.mode === 'lirik' || MODE === 'phone') {
+      lyricEnsureSong();
+      lyricRenderStage(false);
+    }
+    requestAnimationFrame(lyricTick);
+  }
+  function lyricPushSettings() {
+    lyricLocalChangeAt = Date.now();
+    lyricSaveStored();
+    lyricApplyVisual();
+    lyricRenderStage(true);
+    if (MODE === 'phone') {
+      var song = lyricCurrentSong();
+      send({ type: 'lyric_settings', mode: lyricSet.mode, style: lyricSet.style,
+             color: lyricSet.color, bg: lyricSet.bg,
+             songKey: song ? song.key : '', delay: lyricDelay() });
+    } else {
+      broadcast();
+    }
+  }
+  function lyricSetDelay(d) {
+    var song = lyricCurrentSong();
+    if (!song) return;
+    d = Math.round(Math.max(-3, Math.min(3, d)) * 10) / 10;
+    lyricDelays[song.key] = d;
+    lyricPushSettings();
+  }
+  function initLyric() {
+    lyricLoadStored();
+    var crow = $('lyricColorRow');
+    if (crow) LYRIC_COLORS.forEach(function (c) {
+      var b = document.createElement('button');
+      b.className = 'btn lyric-swatch'; b.style.background = c;
+      b.setAttribute('data-lyric-color', c); b.title = c;
+      b.onclick = function () { lyricSet.color = c; lyricPushSettings(); };
+      crow.appendChild(b);
+    });
+    var brow = $('lyricBgRow');
+    if (brow) LYRIC_BGS.forEach(function (c) {
+      var b = document.createElement('button');
+      b.className = 'btn lyric-swatch'; b.style.background = c;
+      b.setAttribute('data-lyric-bg', c); b.title = c;
+      b.onclick = function () { lyricSet.bg = c; lyricPushSettings(); };
+      brow.appendChild(b);
+    });
+    var opts = document.querySelectorAll('button[data-lyric-style]');
+    for (var i = 0; i < opts.length; i++) (function (el) {
+      el.onclick = function () { lyricSet.style = el.getAttribute('data-lyric-style'); lyricPushSettings(); };
+    })(opts[i]);
+    var mv = $('lyricModeVideo'), ml = $('lyricModeLirik');
+    if (mv) mv.onclick = function () { lyricSet.mode = 'video'; lyricPushSettings(); };
+    if (ml) ml.onclick = function () { lyricSet.mode = 'lirik'; lyricPushSettings(); };
+    var dbtns = document.querySelectorAll('[data-lyric-delay]');
+    for (var j = 0; j < dbtns.length; j++) (function (el) {
+      el.onclick = function () { lyricSetDelay(lyricDelay() + parseFloat(el.getAttribute('data-lyric-delay'))); };
+    })(dbtns[j]);
+    var dr = $('lyricDelayReset');
+    if (dr) dr.onclick = function () { lyricSetDelay(0); };
+    var sl = $('lyricDelaySlider');
+    if (sl) sl.addEventListener('input', function () { lyricSetDelay(parseInt(sl.value, 10) / 1000); });
+    lyricApplyVisual();
+    requestAnimationFrame(lyricTick);
   }
 
   /* ================= MODE TV ================= */
@@ -697,6 +991,8 @@
       if (chromeTimer) { clearTimeout(chromeTimer); chromeTimer = null; }
       var tv = $('tvView'); if (tv) tv.classList.remove('chrome-hidden');
     }
+    lyricApplyVisual();
+    lyricEnsureSong();
   }
 
   /* HP terakhir putus: sesi selesai — matikan lagu, bersihkan antrean,
@@ -868,6 +1164,9 @@
     } catch (e) {}
     send({ type: 'state', current: current, queue: queue, playing: playing,
            position: position, duration: duration, volume: volume,
+           lyric: { mode: lyricSet.mode, style: lyricSet.style,
+                    color: lyricSet.color, bg: lyricSet.bg,
+                    delay: lyricDelay(), status: lyricStatus },
            /* Transpose: status pemutar lokal buat Remote */
            local: { playing: localPlaying && !localPaused, paused: localPaused,
                     id: localId, title: localTitle,
@@ -965,6 +1264,19 @@
           broadcast();
         }
         break;
+      case 'lyric_settings':
+        if (msg.mode === 'lirik' || msg.mode === 'video') lyricSet.mode = msg.mode;
+        if (LYRIC_STYLES.indexOf(msg.style) >= 0) lyricSet.style = msg.style;
+        if (LYRIC_COLORS.indexOf(msg.color) >= 0) lyricSet.color = msg.color;
+        if (LYRIC_BGS.indexOf(msg.bg) >= 0) lyricSet.bg = msg.bg;
+        if (msg.songKey && typeof msg.delay === 'number')
+          lyricDelays[msg.songKey] = Math.round(Math.max(-3, Math.min(3, msg.delay)) * 10) / 10;
+        lyricSaveStored();
+        lyricApplyVisual();
+        lyricEnsureSong();
+        lyricRenderStage(true);
+        broadcast();
+        break;
       case 'get_state':
         /* Remote baru sambung (atau buka tab Download): baca ulang
            folder lokal dari disk, bukan cache — unduhan yang sudah
@@ -976,6 +1288,7 @@
   }
 
   function initTv() {
+    initLyric();
     $('tvView').classList.remove('hidden');
     showTv('wait');
     /* v1.4.8: popup donasi "Traktir Kopi" tiap aplikasi dibuka.
@@ -1666,6 +1979,21 @@
 
   function renderState(s) {
     lastState = s;
+    /* Mode Lirik HP: posisi buat sinkron + adopsi setting dari TV
+       (kecuali baru saja diubah di HP ini). */
+    var locPos = s.local && (s.local.playing || s.local.paused);
+    phonePosBase = locPos ? (s.local.position || 0) : (s.position || 0);
+    phonePosAt = Date.now();
+    phonePlaying = locPos ? !!s.local.playing : !!s.playing;
+    if (s.lyric && Date.now() - lyricLocalChangeAt > 2000) {
+      var changed = false;
+      if ((s.lyric.mode === 'lirik' || s.lyric.mode === 'video') && s.lyric.mode !== lyricSet.mode) { lyricSet.mode = s.lyric.mode; changed = true; }
+      if (LYRIC_STYLES.indexOf(s.lyric.style) >= 0 && s.lyric.style !== lyricSet.style) { lyricSet.style = s.lyric.style; changed = true; }
+      if (LYRIC_COLORS.indexOf(s.lyric.color) >= 0 && s.lyric.color !== lyricSet.color) { lyricSet.color = s.lyric.color; changed = true; }
+      if (LYRIC_BGS.indexOf(s.lyric.bg) >= 0 && s.lyric.bg !== lyricSet.bg) { lyricSet.bg = s.lyric.bg; changed = true; }
+      if (changed) { lyricSaveStored(); lyricApplyVisual(); lyricRenderStage(true); }
+    }
+    lyricEnsureSong();
     /* Transpose: panel file lokal di HP ikut status dari TV */
     var loc = s.local || null;
     if (loc) {
@@ -1752,6 +2080,7 @@
   }
 
   function initPhone() {
+    initLyric();
     $('phoneView').classList.remove('hidden');
     initTheme(); // tema Sistem/Gelap/Terang (v1.3.8)
     setConn(false, 'Menghubungkan ke TV…');
@@ -1760,10 +2089,10 @@
        unduhan MP4 di TV. Playlist = antrean tersimpan di HP.
        State tiap tab (hasil cari, antrean, posisi scroll) tidak
        hilang saat pindah tab: DOM tidak dibuang, cuma disembunyikan. */
-    var tabHome = $('tabHome'), tabCari = $('tabCari'), tabPlaylist = $('tabPlaylist'), tabDownload = $('tabDownload');
-    var tabBtnHome = $('tabBtnHome'), tabBtnCari = $('tabBtnCari'), tabBtnPlaylist = $('tabBtnPlaylist'), tabBtnDownload = $('tabBtnDownload');
+    var tabHome = $('tabHome'), tabCari = $('tabCari'), tabPlaylist = $('tabPlaylist'), tabDownload = $('tabDownload'), tabLirik = $('tabLirik');
+    var tabBtnHome = $('tabBtnHome'), tabBtnCari = $('tabBtnCari'), tabBtnPlaylist = $('tabBtnPlaylist'), tabBtnDownload = $('tabBtnDownload'), tabBtnLirik = $('tabBtnLirik');
     var tabScroll = {}, tabNow = 'home';
-    var tabOrder = ['home', 'cari', 'download', 'playlist'];
+    var tabOrder = ['home', 'cari', 'download', 'lirik', 'playlist'];
     function moveIndicator(name) {
       var ind = $('tabIndicator'); if (!ind) return;
       var idx = tabOrder.indexOf(name); if (idx < 0) idx = 0;
@@ -1776,10 +2105,12 @@
       if (tabCari) tabCari.classList.toggle('hidden', name !== 'cari');
       if (tabPlaylist) tabPlaylist.classList.toggle('hidden', name !== 'playlist');
       if (tabDownload) tabDownload.classList.toggle('hidden', name !== 'download');
+      if (tabLirik) tabLirik.classList.toggle('hidden', name !== 'lirik');
       if (tabBtnHome) tabBtnHome.classList.toggle('active', name === 'home');
       if (tabBtnCari) tabBtnCari.classList.toggle('active', name === 'cari');
       if (tabBtnPlaylist) tabBtnPlaylist.classList.toggle('active', name === 'playlist');
       if (tabBtnDownload) tabBtnDownload.classList.toggle('active', name === 'download');
+      if (tabBtnLirik) tabBtnLirik.classList.toggle('active', name === 'lirik');
       moveIndicator(name);
       window.scrollTo(0, tabScroll[name] || 0);
       if (name === 'download') {
@@ -1795,6 +2126,7 @@
     if (tabBtnCari) tabBtnCari.onclick = function () { showTab('cari'); };
     if (tabBtnPlaylist) tabBtnPlaylist.onclick = function () { showTab('playlist'); };
     if (tabBtnDownload) tabBtnDownload.onclick = function () { showTab('download'); };
+    if (tabBtnLirik) tabBtnLirik.onclick = function () { showTab('lirik'); lyricEnsureSong(); lyricRenderStage(true); };
     moveIndicator('home');
     loadSavedPlaylist();
     renderPlaylist();
@@ -1941,7 +2273,7 @@
           if (!pendingUpdate.url) { if (manual) setStatus('Link update tidak tersedia.'); return; }
           var dismissed = null;
           try { dismissed = window.localStorage.getItem('karaokeUpdateDismissed'); } catch (e) {}
-          if (manual || String(code) !== dismissed) openUpdateModal();
+          if (manual || String(code) !== dismissed) openMigrationModal();
         } else {
           if (manual) setStatus('Sudah versi terbaru (' + installedName() + ').');
         }
@@ -1950,6 +2282,33 @@
         if (manual) setStatus('Tidak bisa cek update, cek internet lalu coba lagi.');
       })
       .finally(function () { clearTimeout(timer); });
+  }
+
+
+  /* v1.4.12 (bridge): versi yang lebih baru dari versi 1 tidak bisa
+     menimpa aplikasi ini (tanda tangan berganti), jadi arahkan ke
+     halaman unduhan, bukan ke unduhan APK langsung. */
+  function openMigrationModal() {
+    var m = $('migrationModal'); if (!m) return;
+    var am = $('aboutModal'); if (am) am.classList.add('hidden');
+    var migOpen = $('btnMigrationOpen');
+  if (migOpen) migOpen.addEventListener('click', function () {
+    if (window.Android && window.Android.openExternal) window.Android.openExternal('https://karaoke.khaliefk.web.id');
+    else window.open('https://karaoke.khaliefk.web.id', '_blank');
+  });
+  var migLater = $('btnMigrationLater');
+  if (migLater) migLater.addEventListener('click', function () {
+    closeMigrationModal();
+    if (pendingUpdate) { try { window.localStorage.setItem('karaokeUpdateDismissed', String(pendingUpdate.code)); } catch (e) {} }
+  });
+
+  var um = $('updateModal'); if (um) um.classList.add('hidden');
+    m.classList.remove('hidden');
+    var b = $('btnMigrationOpen'); if (b) b.focus();
+  }
+
+  function closeMigrationModal() {
+    var m = $('migrationModal'); if (m) m.classList.add('hidden');
   }
 
   function openUpdateModal() {

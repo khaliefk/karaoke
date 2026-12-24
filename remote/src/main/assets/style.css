@@ -492,3 +492,64 @@ body.mode-phone.theme-light .update-progress-track { background: rgba(10,40,22,.
 body.mode-phone.theme-light .mic-exp { color: #b45309; background: #f4f8f5; border-color: rgba(217,119,6,.55); }
 body.mode-phone.theme-light .local-semi { color: var(--brand-deep); }
 body.mode-phone.theme-light .about-modal { background: rgba(16,34,24,.45); }
+
+/* ---------- Mode Lirik (tab HP + layar TV) ---------- */
+.lyric-screen { position: absolute; inset: 0; z-index: 2; display: flex;
+  flex-direction: column; align-items: center; justify-content: center;
+  background: var(--lyric-bg, #070b09); padding: 6vh 6vw; text-align: center; }
+.lyric-title { font-size: clamp(15px, 2.6vh, 26px); color: rgba(255,255,255,.55);
+  font-weight: 700; margin-bottom: 4vh; max-width: 90vw; overflow: hidden;
+  text-overflow: ellipsis; white-space: nowrap; }
+.lyric-stage { display: flex; flex-direction: column; gap: 2.2vh; align-items: center;
+  justify-content: center; min-height: 40vh; width: 100%; }
+.lyric-line { font-size: clamp(24px, 5.6vh, 58px); line-height: 1.3; font-weight: 600;
+  color: rgba(255,255,255,.38); max-width: 92vw; transition: color .3s var(--ease), opacity .3s var(--ease); }
+.lyric-line.active { color: #fff; }
+.lyric-line.done { color: rgba(255,255,255,.55); }
+.lyric-word { border-radius: .18em; padding: 0 .08em; transition: all .12s linear; }
+body[data-lyric-style="blok"] .lyric-word.on { background: var(--lyric-acc, #fbbf24); color: #111; font-weight: 800; }
+body[data-lyric-style="tebal"] .lyric-word.on { color: var(--lyric-acc, #fbbf24); font-weight: 800; }
+body[data-lyric-style="garis"] .lyric-word.on { font-weight: 800; box-shadow: inset 0 -.14em 0 var(--lyric-acc, #fbbf24); }
+body[data-lyric-style="glow"] .lyric-word.on { font-weight: 800; text-shadow: 0 0 .45em var(--lyric-acc, #fbbf24), 0 0 .12em var(--lyric-acc, #fbbf24); }
+body[data-lyric-style="baris"] .lyric-line.active { color: var(--lyric-acc, #fbbf24); font-weight: 800; }
+.lyric-status { font-size: clamp(14px, 2.4vh, 24px); color: rgba(255,255,255,.6);
+  margin-top: 4vh; line-height: 1.5; max-width: 80vw; }
+.lyric-card { padding-bottom: 14px; }
+.lyric-mode-row, .lyric-opt-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.lyric-opt { min-height: 44px; padding: 9px 15px; border-radius: 999px; font-size: 13.5px; }
+.lyric-opt.sel { color: var(--brand); border-color: rgba(34,197,94,.7);
+  text-shadow: 0 0 12px rgba(34,197,94,.5); }
+.lyric-title-p { font-size: 15px; font-weight: 800; margin: 14px 0 4px; line-height: 1.35; }
+.lyric-stage-p { min-height: 190px; gap: 10px; border-radius: 18px;
+  background: var(--lyric-bg, #070b09); padding: 18px 12px; margin-top: 10px; }
+.lyric-stage-p .lyric-line { font-size: 20px; max-width: 100%; }
+.lyric-card .lyric-status { font-size: 13px; color: var(--muted); margin-top: 10px; max-width: none; }
+.lyric-set-label { margin-top: 20px; }
+.lyric-swatch { width: 42px; height: 42px; min-height: 42px; border-radius: 50%;
+  border: 2px solid var(--line); padding: 0; }
+.lyric-swatch.sel { border-color: #fff; box-shadow: 0 0 0 2px rgba(255,255,255,.35), 0 0 14px rgba(255,255,255,.25); }
+.lyric-delay-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.lyric-delay-btn { min-height: 44px; padding: 8px 13px; border-radius: 999px; font-size: 13.5px; }
+.lyric-delay-val { font-weight: 900; font-size: 17px; min-width: 84px; text-align: center;
+  font-variant-numeric: tabular-nums; color: var(--brand); }
+#lyricDelaySlider { width: 100%; accent-color: var(--brand); height: 44px; }
+#tabLirik { animation: rise .45s var(--ease) both; }
+
+/* Mode Lirik responsif universal: HP portrait, tablet, TV 1080p+.
+   Baris aktif selalu di tengah area lirik, font skala viewport. */
+.lyric-screen { pointer-events: none; }
+.lyric-stage { max-height: 72vh; overflow: hidden; }
+@media (min-width: 700px) {
+  #tabLirik { max-width: 860px; margin: 0 auto; }
+  .lyric-stage-p { min-height: 300px; }
+  .lyric-stage-p .lyric-line { font-size: clamp(24px, 3.4vw, 36px); }
+  .lyric-opt, .lyric-delay-btn { min-height: 50px; font-size: 15px; }
+  .lyric-swatch { width: 50px; height: 50px; min-height: 50px; }
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  .lyric-stage-p { min-height: 150px; }
+  .lyric-stage-p .lyric-line { font-size: 18px; }
+}
+@media (min-width: 1600px) {
+  .lyric-line { font-size: clamp(40px, 6vh, 72px); }
+}

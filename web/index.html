@@ -32,6 +32,13 @@
   <!-- Layar player -->
   <div id="playerScreen" class="player-screen hidden">
     <div id="playerWrap"><div id="player"></div></div>
+    <!-- Mode Lirik TV: menutupi video, player YouTube tetap hidup di
+         belakang (audio jalan terus, lagu tidak putus). -->
+    <div id="lyricScreen" class="lyric-screen hidden">
+      <div id="lyricTitleTv" class="lyric-title"></div>
+      <div id="lyricStageTv" class="lyric-stage"></div>
+      <div id="lyricStatusTv" class="lyric-status"></div>
+    </div>
     <!-- Lapisan ketuk transparan: ketuk layar memunculkan overlay 5 detik.
          Di bawah now-bar, di atas iframe video (kontrol YouTube mati). -->
     <div id="playerTap" class="player-tap" aria-hidden="true"></div>
@@ -198,6 +205,46 @@
   <button id="btnDeleteSaved" class="btn ghost small danger-outline">Hapus simpanan playlist</button>
   </div>
 
+  <div id="tabLirik" class="hidden">
+  <!-- Tab Lirik: tampilan lirik sinkron + settingan gaya, warna aksen,
+       warna background, delay per lagu. Setting dikirim ke TV. -->
+  <section class="np-card lyric-card">
+    <div class="np-label">MODE LIRIK</div>
+    <div class="lyric-mode-row">
+      <button id="lyricModeVideo" class="btn lyric-opt">Video</button>
+      <button id="lyricModeLirik" class="btn lyric-opt">Lirik saja</button>
+    </div>
+    <div id="lyricTitleP" class="lyric-title-p">Belum ada lagu yang diputar</div>
+    <div id="lyricStageP" class="lyric-stage lyric-stage-p"></div>
+    <div id="lyricStatusP" class="lyric-status"></div>
+  </section>
+  <section class="np-card">
+    <div class="np-label">GAYA LIRIK</div>
+    <div class="lyric-opt-row" id="lyricStyleRow">
+      <button class="btn lyric-opt" data-lyric-style="blok">Blok tebal berwarna</button>
+      <button class="btn lyric-opt" data-lyric-style="tebal">Tebal berwarna</button>
+      <button class="btn lyric-opt" data-lyric-style="garis">Garis bawah</button>
+      <button class="btn lyric-opt" data-lyric-style="glow">Glow</button>
+      <button class="btn lyric-opt" data-lyric-style="baris">Per baris</button>
+    </div>
+    <div class="np-label lyric-set-label">WARNA AKSEN</div>
+    <div class="lyric-opt-row" id="lyricColorRow"></div>
+    <div class="np-label lyric-set-label">WARNA BACKGROUND</div>
+    <div class="lyric-opt-row" id="lyricBgRow"></div>
+    <div class="np-label lyric-set-label">DELAY SINKRON</div>
+    <div class="lyric-delay-row">
+      <button class="btn lyric-delay-btn" data-lyric-delay="-0.5">−0,5</button>
+      <button class="btn lyric-delay-btn" data-lyric-delay="-0.1">−0,1</button>
+      <span id="lyricDelayVal" class="lyric-delay-val">0,0 dtk</span>
+      <button class="btn lyric-delay-btn" data-lyric-delay="0.1">+0,1</button>
+      <button class="btn lyric-delay-btn" data-lyric-delay="0.5">+0,5</button>
+      <button id="lyricDelayReset" class="btn lyric-delay-btn">Reset</button>
+    </div>
+    <input id="lyricDelaySlider" type="range" min="-3000" max="3000" step="50" value="0">
+    <div class="np-hint">Geser kalau lirik telat atau kecepatan dari suara. Tersimpan per lagu.</div>
+  </section>
+  </div>
+
   <button id="btnRescan" class="btn ghost hidden" onclick="rescanQr()">Scan Ulang QR TV</button>
 
   <footer class="phone-footer">
@@ -212,6 +259,7 @@
     <button id="tabBtnHome" class="tab-btn active"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/></svg><span>Home</span></button>
     <button id="tabBtnCari" class="tab-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg><span>Musik</span></button>
     <button id="tabBtnDownload" class="tab-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m6 11 6 6 6-6"/><path d="M4 21h16"/></svg><span>Download</span><span class="tab-badge hidden" id="tabDownloadCount">0</span></button>
+    <button id="tabBtnLirik" class="tab-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l10-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></svg><span>Lirik</span></button>
     <button id="tabBtnPlaylist" class="tab-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h13M8 12h13M8 18h13"/><circle cx="4" cy="6" r="1" fill="currentColor"/><circle cx="4" cy="12" r="1" fill="currentColor"/><circle cx="4" cy="18" r="1" fill="currentColor"/></svg><span>Playlist</span><span class="tab-badge hidden" id="tabPlaylistCount">0</span></button>
   </nav>
 </div>
