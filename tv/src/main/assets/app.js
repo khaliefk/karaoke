@@ -10,7 +10,7 @@
   var WS_PORT = 8081;
   /* Versi aplikasi — UBAH BARENG android:versionName di kedua
      AndroidManifest.xml (tv + remote) tiap kali rilis baru. */
-  var APP_VERSION = '2.0.1';
+  var APP_VERSION = '2.2.1';
   document.body.classList.add(MODE === 'tv' ? 'mode-tv' : 'mode-phone');
 
   function $(id) { return document.getElementById(id); }
@@ -2251,17 +2251,36 @@
   /* manual=true = dari tombol "Cek update" di About (tampilkan status).
      Diam kalau offline / tidak ada bridge / sudah versi terbaru. */
   function checkForUpdate(manual) {
-    if (!window.Android || !window.Android.getVersionCode) return;
-    var installed = installedCode();
-    if (!installed) return;
     var statusEl = $('updateCheckStatus');
     function setStatus(t) { if (statusEl) statusEl.textContent = t || ''; }
+    if (!window.Android || !window.Android.getVersionCode) {
+      if (manual) setStatus('Tidak bisa cek update dari halaman ini.');
+      return;
+    }
+    var installed = installedCode();
+    if (!installed) {
+      if (manual) setStatus('Tidak bisa cek update, versi aplikasi tidak terbaca.');
+      return;
+    }
     if (manual) setStatus('Mengecek update…');
-    var ctrl = new AbortController();
-    var timer = setTimeout(function () { ctrl.abort(); }, 8000);
-    fetch(UPDATE_URL + '?t=' + Date.now(), { signal: ctrl.signal })
+    /* AbortController tidak ada di WebView lama; tanpa dia fetch tetap
+       jalan, timeout manual di bawah yang memastikan status berakhir. */
+    var ctrl = null;
+    try { ctrl = new AbortController(); } catch (e) {}
+    var settled = false;
+    var timer = setTimeout(function () {
+      if (ctrl) { try { ctrl.abort(); } catch (e) {} }
+      if (!settled) {
+        settled = true;
+        if (manual) setStatus('Tidak bisa cek update, cek internet lalu coba lagi.');
+      }
+    }, 8000);
+    function done() { settled = true; clearTimeout(timer); }
+    fetch(UPDATE_URL + '?t=' + Date.now(), ctrl ? { signal: ctrl.signal } : {})
       .then(function (r) { if (!r.ok) throw new Error('http ' + r.status); return r.json(); })
       .then(function (d) {
+        if (settled) return;
+        done();
         var code = parseInt(d.code, 10) || 0;
         if (code > installed) {
           pendingUpdate = {
@@ -2271,17 +2290,23 @@
             notes: d.notes || ''
           };
           if (!pendingUpdate.url) { if (manual) setStatus('Link update tidak tersedia.'); return; }
+          if (manual) setStatus('Update tersedia: versi ' + pendingUpdate.version + '.');
           var dismissed = null;
           try { dismissed = window.localStorage.getItem('karaokeUpdateDismissed'); } catch (e) {}
-          if (manual || String(code) !== dismissed) openMigrationModal();
+          if (manual || String(code) !== dismissed) {
+            /* Migrasi hanya untuk versi 1 (tanda tangan berganti, tidak
+               bisa menimpa). Versi 2.x langsung download + pasang. */
+            if (installed < 200) openMigrationModal();
+            else openUpdateModal();
+          }
         } else {
           if (manual) setStatus('Sudah versi terbaru (' + installedName() + ').');
         }
-      })
-      .catch(function () {
+      }, function () {
+        if (settled) return;
+        done();
         if (manual) setStatus('Tidak bisa cek update, cek internet lalu coba lagi.');
-      })
-      .finally(function () { clearTimeout(timer); });
+      });
   }
 
 
@@ -2292,15 +2317,15 @@
     var m = $('migrationModal'); if (!m) return;
     var am = $('aboutModal'); if (am) am.classList.add('hidden');
     var migOpen = $('btnMigrationOpen');
-  if (migOpen) migOpen.addEventListener('click', function () {
-    if (window.Android && window.Android.openExternal) window.Android.openExternal('https://karaoke.khaliefk.web.id');
-    else window.open('https://karaoke.khaliefk.web.id', '_blank');
-  });
-  var migLater = $('btnMigrationLater');
-  if (migLater) migLater.addEventListener('click', function () {
-    closeMigrationModal();
-    if (pendingUpdate) { try { window.localStorage.setItem('karaokeUpdateDismissed', String(pendingUpdate.code)); } catch (e) {} }
-  });
+    if (migOpen) migOpen.onclick = function () {
+      if (window.Android && window.Android.openExternal) window.Android.openExternal('https://karaoke.khaliefk.web.id');
+      else window.open('https://karaoke.khaliefk.web.id', '_blank');
+    };
+    var migLater = $('btnMigrationLater');
+    if (migLater) migLater.onclick = function () {
+      closeMigrationModal();
+      if (pendingUpdate) { try { window.localStorage.setItem('karaokeUpdateDismissed', String(pendingUpdate.code)); } catch (e) {} }
+    };
 
   var um = $('updateModal'); if (um) um.classList.add('hidden');
     m.classList.remove('hidden');
