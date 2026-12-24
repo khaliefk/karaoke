@@ -10,7 +10,7 @@
   var WS_PORT = 8081;
   /* Versi aplikasi — UBAH BARENG android:versionName di kedua
      AndroidManifest.xml (tv + remote) tiap kali rilis baru. */
-  var APP_VERSION = '2.2.1';
+  var APP_VERSION = '2.2.2';
   document.body.classList.add(MODE === 'tv' ? 'mode-tv' : 'mode-phone');
 
   function $(id) { return document.getElementById(id); }
@@ -254,6 +254,17 @@
   var LYRIC_STYLES = ['blok', 'tebal', 'garis', 'glow', 'baris'];
   var LYRIC_COLORS = ['#fbbf24', '#4ade80', '#38bdf8', '#fb7185', '#fb923c', '#c084fc', '#ffffff'];
   var LYRIC_BGS = ['#000000', '#070b09', '#0b1026', '#1a0b2e', '#260b12', '#101418', '#2a1a05'];
+  /* Rentang delay sinkron (detik). Video YouTube sering ada intro channel
+     3-5 detik sebelum lagu mulai, jadi perlu sampai -15; +15 buat sebaliknya. */
+  var LYRIC_DELAY_MAX = 15;
+  /* Default lagu yang belum pernah diatur: -3 detik, mengimbangi intro
+     channel YouTube. Delay yang sudah diatur user per lagu tidak ditimpa. */
+  var LYRIC_DELAY_DEFAULT = -3;
+  function lyricClampDelay(d) {
+    d = parseFloat(d);
+    if (isNaN(d)) return 0;
+    return Math.round(Math.max(-LYRIC_DELAY_MAX, Math.min(LYRIC_DELAY_MAX, d)) * 10) / 10;
+  }
   var lyricSet = { mode: 'video', style: 'blok', color: '#fbbf24', bg: '#070b09' };
   var lyricDelays = {};
   var lyricLines = null;        // [{t, text}] lagu sekarang, null = belum ada
@@ -293,8 +304,9 @@
   }
   function lyricDelay() {
     var s = lyricCurrentSong();
-    var d = s ? parseFloat(lyricDelays[s.key]) : 0;
-    return isNaN(d) ? 0 : d;
+    if (!s) return LYRIC_DELAY_DEFAULT;
+    return Object.prototype.hasOwnProperty.call(lyricDelays, s.key)
+      ? lyricClampDelay(lyricDelays[s.key]) : LYRIC_DELAY_DEFAULT;
   }
   function lyricApplyVisual() {
     document.body.setAttribute('data-lyric-style', lyricSet.style);
@@ -494,7 +506,7 @@
   function lyricSetDelay(d) {
     var song = lyricCurrentSong();
     if (!song) return;
-    d = Math.round(Math.max(-3, Math.min(3, d)) * 10) / 10;
+    d = lyricClampDelay(d);
     lyricDelays[song.key] = d;
     lyricPushSettings();
   }
@@ -528,7 +540,7 @@
       el.onclick = function () { lyricSetDelay(lyricDelay() + parseFloat(el.getAttribute('data-lyric-delay'))); };
     })(dbtns[j]);
     var dr = $('lyricDelayReset');
-    if (dr) dr.onclick = function () { lyricSetDelay(0); };
+    if (dr) dr.onclick = function () { lyricSetDelay(LYRIC_DELAY_DEFAULT); };
     var sl = $('lyricDelaySlider');
     if (sl) sl.addEventListener('input', function () { lyricSetDelay(parseInt(sl.value, 10) / 1000); });
     lyricApplyVisual();
@@ -1270,7 +1282,7 @@
         if (LYRIC_COLORS.indexOf(msg.color) >= 0) lyricSet.color = msg.color;
         if (LYRIC_BGS.indexOf(msg.bg) >= 0) lyricSet.bg = msg.bg;
         if (msg.songKey && typeof msg.delay === 'number')
-          lyricDelays[msg.songKey] = Math.round(Math.max(-3, Math.min(3, msg.delay)) * 10) / 10;
+          lyricDelays[msg.songKey] = lyricClampDelay(msg.delay);
         lyricSaveStored();
         lyricApplyVisual();
         lyricEnsureSong();
