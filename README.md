@@ -1,1 +1,86 @@
-PGRpdiBhbGlnbj0iY2VudGVyIj4KCjxpbWcgc3JjPSJkb2NzL2ljb24ucG5nIiBhbHQ9Iklrb24gQi5PLksiIHdpZHRoPSIxMjAiPgoKIyBCLk8uSyAoQmVzdCBPZiBLYXJhb2tlKQoKIyMjIEIuTy5LIFRWICsgQi5PLksgUmVtb3RlCgpbIVtMaWNlbnNlOiBNSVRdKGh0dHBzOi8vaW1nLnNoaWVsZHMuaW8vYmFkZ2UvTGljZW5zZS1NSVQteWVsbG93LnN2ZyldKExJQ0VOU0UpClshW1ZlcnNpXShodHRwczovL2ltZy5zaGllbGRzLmlvL2JhZGdlL1ZlcnNpLTIuMi41LWJyaWdodGdyZWVuLnN2ZyldKGh0dHBzOi8vZ2l0aHViLmNvbS9raGFsaWVmay9rYXJhb2tlL3JlbGVhc2VzL3RhZy92Mi4yLjUpClshW1BsYXRmb3JtXShodHRwczovL2ltZy5zaGllbGRzLmlvL2JhZGdlL1BsYXRmb3JtLUFuZHJvaWQlMjBUViUyMCUyQiUyMEFuZHJvaWQtYmx1ZS5zdmcpXShodHRwczovL2thcmFva2Uua2hhbGllZmsud2ViLmlkKQpbIVtVbmR1aF0oaHR0cHM6Ly9pbWcuc2hpZWxkcy5pby9iYWRnZS9VbmR1aC1rYXJhb2tlLmtoYWxpZWZrLndlYi5pZC1vcmFuZ2Uuc3ZnKV0oaHR0cHM6Ly9rYXJhb2tlLmtoYWxpZWZrLndlYi5pZCkKCjwvZGl2PgoKRHVhIGFwbGlrYXNpIEFuZHJvaWQgdW50dWsga2FyYW9rZSBkaSBydW1haC4gVFYgbWVuYW1waWxrYW4gdmlkZW8gZGFuIHN1YXJhLiBIUCBqYWRpIHJlbW90ZS4KCjxwIGFsaWduPSJjZW50ZXIiPgogIDxpbWcgc3JjPSJkb2NzL3NjcmVlbnNob3RzL3JlbW90ZS1ob21lLmpwZyIgYWx0PSJCLk8uSyBSZW1vdGUsIHNlZGFuZyBkaXB1dGFyIiB3aWR0aD0iMjQwIj4KICA8aW1nIHNyYz0iZG9jcy9zY3JlZW5zaG90cy9yZW1vdGUtbXVzaWsuanBnIiBhbHQ9IkIuTy5LIFJlbW90ZSwgY2FyaSBsYWd1IiB3aWR0aD0iMjQwIj4KICA8aW1nIHNyYz0iZG9jcy9zY3JlZW5zaG90cy9yZW1vdGUtbGlyaWsuanBnIiBhbHQ9IkIuTy5LIFJlbW90ZSwgbW9kZSBsaXJpayIgd2lkdGg9IjI0MCI+CjwvcD4KClByZXZpZXcgVFYsIE1vZGUgTGlyaWs6Cgo8cCBhbGlnbj0iY2VudGVyIj48aW1nIHNyYz0iZG9jcy9zY3JlZW5zaG90cy90di1saXJpay5qcGciIHdpZHRoPSI3MjAiIGFsdD0iQi5PLksgZGkgVFYsIE1vZGUgTGlyaWsiPjwvcD4KCi0gKipCLk8uSyBUVioqIChgY29tLmtoYWxpZWYua2FyYW9rZS50dmApOiBsYXlhciBkaXNwbGF5IGRpIFRWLiBWaWRlbyBrYXJhb2tlIFlvdVR1YmUgdGFtcGlsIGZ1bGxzY3JlZW4sIHN1YXJhIGtlbHVhciBkYXJpIFRWLiBUaWRhayBhZGEgbWVudSBkaSBUViwgY3VtYSBsYXlhciB0dW5nZ3UgYmVyaXNpIFFSIGRhbiBrb2RlIDYgZGlnaXQuCi0gKipCLk8uSyBSZW1vdGUqKiAoYGNvbS5raGFsaWVmLmthcmFva2UucmVtb3RlYCk6IHJlbW90ZSBkaSBIUC4gQ2FyaSBsYWd1LCBwaWxpaCBsYWd1LCBhbnRyZWFuLCBwdXRhciwgamVkYSwgbGFuanV0LCBzZWJlbHVtbnlhLCBiZXJpa3V0bnlhLCBwdXRhciB1bGFuZywgZGFuIHZvbHVtZS4gSFAgdGlkYWsgbWVtdXRhciBzdWFyYSBhdGF1IHZpZGVvIHNhbWEgc2VrYWxpLCBzZW11YSBzdWFyYSBkYW4gdmlkZW8gaGFueWEgZGkgVFYuCgojIyBBUEsKCkZpbGUgamFkaSBhZGEgZGkgYGFwa3MvYDoKCi0gYGJvay10di5hcGtgICgxLjA1My45NzYgYnl0ZSkgLSBwYXNhbmcgZGkgVFYKLSBgYm9rLXJlbW90ZS5hcGtgICgzNzQuMjAwIGJ5dGUpIC0gcGFzYW5nIGRpIEhQCgpWZXJzaSAyLjAuMSBkaXRhbmRhdGFuZ2FuaSBrZXlzdG9yZSByaWxpcyByZXNtaS4gVmVyc2kgMiB0aWRhayBiaXNhIG1lbmltcGEgdmVyc2kgMSBrYXJlbmEgdGFuZGEgdGFuZ2FubnlhIGJlcmJlZGEuIFBlbmdndW5hIHZlcnNpIDEgaGFwdXMgYXBsaWthc2kgbGFtYSBkdWx1LCBsYWx1IHBhc2FuZyBCLk8uSy4gTGFndSBoYXNpbCB1bmR1aGFuIGRpIFRWIGlrdXQgdGVyaGFwdXMgc2FhdCBhcGxpa2FzaSBsYW1hIGRpaGFwdXMuCgojIyBDYXJhIHBhc2FuZwoKSXppbmthbiBkdWx1IHBlbWFzYW5nYW4gZGFyaSBzdW1iZXIgdGlkYWsgZGlrZW5hbCwgYmFydSBwYXNhbmcgQVBLLW55YToKCi0gKipEaSBUVioqIChBbmRyb2lkIFRWIC8gR29vZ2xlIFRWKTogU2V0dGluZ3MsIGxhbHUgRGV2aWNlIFByZWZlcmVuY2VzLCBTZWN1cml0eSAmIFJlc3RyaWN0aW9ucywgVW5rbm93biBTb3VyY2VzLiBOeWFsYWthbiB1bnR1ayBhcGxpa2FzaSB5YW5nIGRpcGFrYWkgbWVtYXNhbmcgQVBLIChtaXNhbCBmaWxlIG1hbmFnZXIgYXRhdSBicm93c2VyKS4KLSAqKkRpIEhQKio6IFNldHRpbmdzLCBBcHBzLCBha3NlcyBraHVzdXMsIEluc3RhbGwgYXBsaWthc2kgdGFrIGRpa2VuYWwuIE55YWxha2FuIHVudHVrIGFwbGlrYXNpIHlhbmcgZGlwYWthaSBtZW1hc2FuZyBBUEsuCgpTYWxpbiBBUEsga2UgcGVyYW5na2F0IGxld2F0IFVTQiwgZmlsZSBtYW5hZ2VyLCBhdGF1IGtpcmltIGRhcmkgSFAga2UgVFYgbGV3YXQgYXBsaWthc2kga2lyaW0gZmlsZS4KCiMjIENhcmEgcGFrYWkKCjEuIEhQIGRhbiBUViBoYXJ1cyBkaSBXaUZpIHlhbmcgc2FtYS4gVFYganVnYSBidXR1aCBpbnRlcm5ldCwga2FyZW5hIHZpZGVvIGRpYW1iaWwgZGFyaSBZb3VUdWJlLgoyLiBCdWthICoqQi5PLksgVFYqKiBkaSBUVi4gTGF5YXIgdHVuZ2d1IG11bmN1bCBiZXJpc2kgUVIgYmVzYXIgZGFuIGtvZGUgNiBkaWdpdC4KMy4gQnVrYSAqKkIuTy5LIFJlbW90ZSoqIGRpIEhQLiBJemlua2FuIGthbWVyYSBrYWxhdSBkaW1pbnRhLCBsYWx1IGFyYWhrYW4ga2FtZXJhIGtlIFFSIGRpIFRWLgo0LiBTZXRlbGFoIHRlcmh1YnVuZywga2V0aWsganVkdWwgbGFndSBkaSBrb2xvbSBwZW5jYXJpYW4sIGxhbHUga2V0dWsgbGFndSB1bnR1ayBsYW5nc3VuZyBkaXB1dGFyLCBhdGF1IGtldHVrIHRvbWJvbCArIHVudHVrIG1hc3VrIGFudHJlYW4uCjUuIEtvbnRyb2wgbGFndSB5YW5nIHNlZGFuZyBqYWxhbiBkYXJpIEhQOiBqZWRhLCBsYW5qdXQsIHNlYmVsdW1ueWEsIGJlcmlrdXRueWEsIHB1dGFyIHVsYW5nLCBkYW4gZ2VzZXIgdm9sdW1lLiBBbnRyZWFuIGJpc2EgZGloYXB1cyBzYXR1LXNhdHUgYXRhdSBkaWJlcnNpaGthbiBzZWthbGlndXMuCjYuIEthbGF1IGtvbmVrc2kgcHV0dXMgYXRhdSBnYW50aSBUViwga2V0dWsgIlNjYW4gVWxhbmcgUVIgVFYiIGRpIEhQLgoKUGVuY2FyaWFuIGxhZ3UgdGlkYWsgcGFrYWkgQVBJIGtleS4gQXBsaWthc2kgbWVuY29iYSBpbnN0YW5jZSBJbnZpZGlvdXMgbGFsdSBQaXBlZCBzZWNhcmEgYmVyYW50YWkgc2FtcGFpIGFkYSB5YW5nIG1lbmphd2FiLiBLYWxhdSBzZW11YSBnYWdhbCwgbXVuY3VsIHBlc2FuICJwZW5jYXJpYW4gZ2FnYWwsIGNlayBpbnRlcm5ldCAvIGNvYmEgbGFnaSIuIENvYmEgbGFnaSBiZWJlcmFwYSBkZXRpayBrZW11ZGlhbi4KCktvZGUgcGFpcmluZyBoYW55YSBiaXNhIGRpYmFjYSBsYXlhciBUViBzZW5kaXJpLiBQZXJhbmdrYXQgbGFpbiBkaSBXaUZpIHlhbmcgc2FtYSB0aWRhayBiaXNhIG1lbmdhbWJpbG55YSBsZXdhdCBqYXJpbmdhbiwgZGFuIGtvZGUgc2FsYWggNSBrYWxpIG1lbmd1bmNpIHBlcmFuZ2thdCBpdHUgNjAgZGV0aWsuCgojIyBDYXJhIGtlcmphCgpUViBtZW5qYWxhbmthbiBzZXJ2ZXIgSFRUUCAocG9ydCA4MDgwKSBkYW4gV2ViU29ja2V0IChwb3J0IDgwODEpIGRpIGphcmluZ2FuIGxva2FsLiBIYWxhbWFuIHdlYiB5YW5nIHNhbWEgZGlwYWthaSBkdWEgbW9kZTogYD9tb2RlPXR2YCB1bnR1ayBUViBkYW4gYD9tb2RlPXBob25lYCB1bnR1ayBIUC4gQW50cmVhbiBkYW4gc3RhdHVzIHBlbXV0YXIgZGlzaW1wYW4gZGkgaGFsYW1hbiBUVi4gSFAgaGFueWEgbWVuZ2lyaW0gcGVyaW50YWggbGV3YXQgV2ViU29ja2V0LCBUViBtZW55aWFya2FuIHN0YXR1cyBiYWxpayBrZSBIUC4gUVIgYmVyaXNpIGFsYW1hdCBjb250cm9sbGVyIHBsdXMga29kZSA2IGRpZ2l0LCBzZXJ2ZXIgVFYgbWVtZXJpa3NhIGtvZGUgaXR1IHNlYmVsdW0gbWVuZXJpbWEga29uZWtzaSBIUC4KCiMjIEJ1aWxkIHVsYW5nCgpHcmFkbGUgdGlkYWsgYmlzYSBqYWxhbiBkaSBWTSBpbmkuIFNhbmRib3ggbWVtYmxva2lyIGtvbmVrc2kgVENQIGFudGFyIHByb3NlcyBKYXZhLCBkYW4gZGFlbW9uIEdyYWRsZSBidXR1aCBrb25la3NpIGl0dS4gQnVpbGQgbWVtYWthaSB0b29sIEFuZHJvaWQgbGFuZ3N1bmcgbGV3YXQgYGJ1aWxkLnNoYDoKCmBgYGJhc2gKLi9idWlsZC5zaApgYGAKCkhhc2lsbnlhIGJ1aWxkIHJpbGlzIGBhcGtzL2Jvay10di5hcGtgIGRhbiBgYXBrcy9ib2stcmVtb3RlLmFwa2AsIGRpdGFuZGF0YW5nYW5pIGtleXN0b3JlIHJpbGlzLiBgRk9SQ0VfREVCVUc9MSAuL2J1aWxkLnNoYCBtZW5naGFzaWxrYW4gYnVpbGQgYnJpZGdlIHZlcnNpIDEgKGBhcGtzL2thcmFva2UtdHYtZGVidWcuYXBrYCBkYW4gYGFwa3Mva2FyYW9rZS1yZW1vdGUtZGVidWcuYXBrYCkgdW50dWsgcGVuZ2d1bmEgbGFtYS4KCllhbmcgZGlidXR1aGthbjogSkRLIDE3IGRpIGB+Ly5sb2NhbC9qZGsxN2AgZGFuIEFuZHJvaWQgU0RLIChwbGF0Zm9ybSAzNCArIGJ1aWxkLXRvb2xzIDM0LjAuMCkgZGkgYH4vLmxvY2FsL2FuZHJvaWQtc2RrYC4gTGlicmFyeSBhZGEgZGkgYGxpYnMvYCAoTmFub0hUVFBELCBKYXZhLVdlYlNvY2tldCwgU0xGNEosIFpYaW5nIGNvcmUpLiBIYXNpbCBidWlsZCBtYXN1ayBrZSBgYXBrcy9gLgoKIyMgVW5kdWgKCi0gW0IuTy5LIDIuMi41IGRpIEdpdEh1YiBSZWxlYXNlc10oaHR0cHM6Ly9naXRodWIuY29tL2toYWxpZWZrL2thcmFva2UvcmVsZWFzZXMvdGFnL3YyLjIuNSkgLSBib2stdHYuYXBrIHVudHVrIFRWLCBib2stcmVtb3RlLmFwayB1bnR1ayBIUAotIFtrYXJhb2tlLmtoYWxpZWZrLndlYi5pZF0oaHR0cHM6Ly9rYXJhb2tlLmtoYWxpZWZrLndlYi5pZCkgLSBoYWxhbWFuIHVuZHVoYW4gcmVzbWkKLSBbdjEuNC4xMl0oaHR0cHM6Ly9naXRodWIuY29tL2toYWxpZWZrL2thcmFva2UvcmVsZWFzZXMvdGFnL3YxLjQuMTIpIC0gdmVyc2kgdGVyYWtoaXIgZGFyaSB2ZXJzaSAxLCB1bnR1ayBwZW5nZ3VuYSBsYW1hIHlhbmcgYmVsdW0gcGluZGFoCgojIyBMaXNlbnNpCgpNSVQuIEJlYmFzIGRpcGFrYWksIGRpdWJhaCwgZGFuIGRpc2ViYXIgdWxhbmcsIGFzYWxrYW4gbWVuY2FudHVta2FuIG5hbWEgcGVtZWdhbmcgaGFrIGNpcHRhIGRhbiB0ZWtzIGxpc2Vuc2lueWEuIFJpbmNpYW4gYWRhIGRpIGZpbGUgYExJQ0VOU0VgLgo=
+<div align="center">
+
+<img src="docs/icon.png" alt="Ikon B.O.K" width="120">
+
+# B.O.K (Best Of Karaoke)
+
+### B.O.K TV + B.O.K Remote
+
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+[![Versi](https://img.shields.io/badge/Versi-2.2.5-brightgreen.svg)](https://github.com/khaliefk/karaoke/releases/tag/v2.2.5)
+[![Platform](https://img.shields.io/badge/Platform-Android%20TV%20%2B%20Android-blue.svg)](https://karaoke.khaliefk.web.id)
+[![Unduh](https://img.shields.io/badge/Unduh-karaoke.khaliefk.web.id-orange.svg)](https://karaoke.khaliefk.web.id)
+
+</div>
+
+Dua aplikasi Android untuk karaoke di rumah. TV menampilkan video dan suara. HP jadi remote.
+
+<p align="center">
+  <img src="docs/screenshots/remote-home.jpg" alt="B.O.K Remote, sedang diputar" width="240">
+  <img src="docs/screenshots/remote-musik.jpg" alt="B.O.K Remote, cari lagu" width="240">
+  <img src="docs/screenshots/remote-lirik.jpg" alt="B.O.K Remote, mode lirik" width="240">
+</p>
+
+Preview TV, Mode Lirik:
+
+<p align="center"><img src="docs/screenshots/tv-lirik.jpg" width="720" alt="B.O.K di TV, Mode Lirik"></p>
+
+- **B.O.K TV** (`com.khalief.karaoke.tv`): layar display di TV. Video karaoke YouTube tampil fullscreen, suara keluar dari TV. Tidak ada menu di TV, cuma layar tunggu berisi QR dan kode 6 digit.
+- **B.O.K Remote** (`com.khalief.karaoke.remote`): remote di HP. Cari lagu, pilih lagu, antrean, putar, jeda, lanjut, sebelumnya, berikutnya, putar ulang, dan volume. HP tidak memutar suara atau video sama sekali, semua suara dan video hanya di TV.
+
+## APK
+
+File jadi ada di `apks/`:
+
+- `bok-tv.apk` (1.053.976 byte) - pasang di TV
+- `bok-remote.apk` (374.200 byte) - pasang di HP
+
+Versi 2.0.1 ditandatangani keystore rilis resmi. Versi 2 tidak bisa menimpa versi 1 karena tanda tangannya berbeda. Pengguna versi 1 hapus aplikasi lama dulu, lalu pasang B.O.K. Lagu hasil unduhan di TV ikut terhapus saat aplikasi lama dihapus.
+
+## Cara pasang
+
+Izinkan dulu pemasangan dari sumber tidak dikenal, baru pasang APK-nya:
+
+- **Di TV** (Android TV / Google TV): Settings, lalu Device Preferences, Security & Restrictions, Unknown Sources. Nyalakan untuk aplikasi yang dipakai memasang APK (misal file manager atau browser).
+- **Di HP**: Settings, Apps, akses khusus, Install aplikasi tak dikenal. Nyalakan untuk aplikasi yang dipakai memasang APK.
+
+Salin APK ke perangkat lewat USB, file manager, atau kirim dari HP ke TV lewat aplikasi kirim file.
+
+## Cara pakai
+
+1. HP dan TV harus di WiFi yang sama. TV juga butuh internet, karena video diambil dari YouTube.
+2. Buka **B.O.K TV** di TV. Layar tunggu muncul berisi QR besar dan kode 6 digit.
+3. Buka **B.O.K Remote** di HP. Izinkan kamera kalau diminta, lalu arahkan kamera ke QR di TV.
+4. Setelah terhubung, ketik judul lagu di kolom pencarian, lalu ketuk lagu untuk langsung diputar, atau ketuk tombol + untuk masuk antrean.
+5. Kontrol lagu yang sedang jalan dari HP: jeda, lanjut, sebelumnya, berikutnya, putar ulang, dan geser volume. Antrean bisa dihapus satu-satu atau dibersihkan sekaligus.
+6. Kalau koneksi putus atau ganti TV, ketuk "Scan Ulang QR TV" di HP.
+
+Pencarian lagu tidak pakai API key. Aplikasi mencoba instance Invidious lalu Piped secara berantai sampai ada yang menjawab. Kalau semua gagal, muncul pesan "pencarian gagal, cek internet / coba lagi". Coba lagi beberapa detik kemudian.
+
+Kode pairing hanya bisa dibaca layar TV sendiri. Perangkat lain di WiFi yang sama tidak bisa mengambilnya lewat jaringan, dan kode salah 5 kali mengunci perangkat itu 60 detik.
+
+## Cara kerja
+
+TV menjalankan server HTTP (port 8080) dan WebSocket (port 8081) di jaringan lokal. Halaman web yang sama dipakai dua mode: `?mode=tv` untuk TV dan `?mode=phone` untuk HP. Antrean dan status pemutar disimpan di halaman TV. HP hanya mengirim perintah lewat WebSocket, TV menyiarkan status balik ke HP. QR berisi alamat controller plus kode 6 digit, server TV memeriksa kode itu sebelum menerima koneksi HP.
+
+## Build ulang
+
+Gradle tidak bisa jalan di VM ini. Sandbox memblokir koneksi TCP antar proses Java, dan daemon Gradle butuh koneksi itu. Build memakai tool Android langsung lewat `build.sh`:
+
+```bash
+./build.sh
+```
+
+Hasilnya build rilis `apks/bok-tv.apk` dan `apks/bok-remote.apk`, ditandatangani keystore rilis. `FORCE_DEBUG=1 ./build.sh` menghasilkan build bridge versi 1 (`apks/karaoke-tv-debug.apk` dan `apks/karaoke-remote-debug.apk`) untuk pengguna lama.
+
+Yang dibutuhkan: JDK 17 di `~/.local/jdk17` dan Android SDK (platform 34 + build-tools 34.0.0) di `~/.local/android-sdk`. Library ada di `libs/` (NanoHTTPD, Java-WebSocket, SLF4J, ZXing core). Hasil build masuk ke `apks/`.
+
+## Unduh
+
+- [B.O.K 2.2.5 di GitHub Releases](https://github.com/khaliefk/karaoke/releases/tag/v2.2.5) - bok-tv.apk untuk TV, bok-remote.apk untuk HP
+- [karaoke.khaliefk.web.id](https://karaoke.khaliefk.web.id) - halaman unduhan resmi
+- [v1.4.12](https://github.com/khaliefk/karaoke/releases/tag/v1.4.12) - versi terakhir dari versi 1, untuk pengguna lama yang belum pindah
+
+## Lisensi
+
+MIT. Bebas dipakai, diubah, dan disebar ulang, asalkan mencantumkan nama pemegang hak cipta dan teks lisensinya. Rincian ada di file `LICENSE`.
