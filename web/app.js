@@ -10,7 +10,7 @@
   var WS_PORT = 8081;
   /* Versi aplikasi — UBAH BARENG android:versionName di kedua
      AndroidManifest.xml (tv + remote) tiap kali rilis baru. */
-  var APP_VERSION = '2.2.3';
+  var APP_VERSION = '2.2.8';
   document.body.classList.add(MODE === 'tv' ? 'mode-tv' : 'mode-phone');
 
   function $(id) { return document.getElementById(id); }
@@ -243,11 +243,15 @@
 
   /* ================= Mode Lirik =================
      Rantai sumber lirik, urut prioritas, gagal lanjut ke bawah:
-     1. LRCLIB sinkron (API publik, tanpa kunci)
-     2. Caption manual YouTube video itu sendiri (via proxy TV)
-     3. KuGou sinkron (via proxy TV, CORS-nya tertutup buat browser)
-     4. Caption otomatis YouTube (ditandai, bisa salah dengar)
-     5. Lirik polos tanpa timing (LRCLIB plain / lyrics.ovh),
+     1. Sinkron otomatis: audio karaoke diselaraskan ke rekaman
+        original di server Altare, tanda waktu LRCLIB dipetakan ke
+        garis waktu video ini. Prosesnya jalan di latar, lirik rantai
+        lama tampil dulu, hasil jadi label berganti sendiri.
+     2. LRCLIB sinkron (API publik, tanpa kunci)
+     3. Caption manual YouTube video itu sendiri (via proxy TV)
+     4. KuGou sinkron (via proxy TV, CORS-nya tertutup buat browser)
+     5. Caption otomatis YouTube (ditandai, bisa salah dengar)
+     6. Lirik polos tanpa timing (LRCLIB plain / lyrics.ovh),
         barisnya dibagi rata sepanjang durasi lagu
      TV menampilkan
      lirik menutupi video, player YouTube tetap hidup di belakang jadi
@@ -257,16 +261,16 @@
      'lyric_settings', TV membalas lewat broadcast state.lyric. */
   var LYRIC_SET_KEY = 'karaokeLyricSettings.v1';
   var LYRIC_DELAY_KEY = 'karaokeLyricDelay.v1';
-  var LYRIC_CACHE_KEY = 'karaokeLyricCache.v3'; // v3: caption sampah lama tidak dipakai lagi
+  var LYRIC_CACHE_KEY = 'karaokeLyricCache.v5'; // v5: buang hasil alignment lama yang salah kelas versi
   var LYRIC_STYLES = ['blok', 'tebal', 'garis', 'glow', 'baris'];
   var LYRIC_COLORS = ['#fbbf24', '#4ade80', '#38bdf8', '#fb7185', '#fb923c', '#c084fc', '#ffffff'];
   var LYRIC_BGS = ['#000000', '#070b09', '#0b1026', '#1a0b2e', '#260b12', '#101418', '#2a1a05'];
   /* Rentang delay sinkron (detik): 1 menit kiri-kanan, intro video
      karaoke YouTube bisa panjang sekali. */
   var LYRIC_DELAY_MAX = 60;
-  /* Default lagu yang belum pernah diatur: -10 detik. Delay yang
-     sudah diatur user per lagu tidak ditimpa. */
-  var LYRIC_DELAY_DEFAULT = -10;
+  /* Default lagu yang belum pernah diatur: 0 detik semua sumber.
+     Delay yang sudah diatur user per lagu tidak ditimpa. */
+  var LYRIC_DELAY_DEFAULT = 0;
   function lyricClampDelay(d) {
     d = parseFloat(d);
     if (isNaN(d)) return 0;
@@ -280,7 +284,8 @@
   var lyricSongKey = '';        // kunci lagu yang liriknya dimuat
   var lyricFetchSeq = 0;
   var lyricActiveIdx = -2, lyricWordIdx = -2;
-  var lyricSourceIdx = -1;      // posisi sumber sekarang di rantai 0..4
+  var lyricSourceIdx = -1;      // posisi sumber sekarang di rantai 0..5
+  var lyricAlignSeq = 0;        // batalkan upgrade alignment saat user pindah sumber manual
   var lyricCtx = null;          // {song, q, dur, plain} lagu sekarang
   var lyricNextBusy = false;
   var lyricNotice = '';         // pesan sekilas tombol Sumber lain
@@ -380,11 +385,12 @@
     });
   }
   function lyricIdxFromLabel(label) {
-    if (/LRCLIB/.test(label || '')) return 0;
-    if (label === 'Caption YouTube') return 1;
-    if (/KuGou/.test(label || '')) return 2;
-    if (/Caption otomatis/.test(label || '')) return 3;
-    if (/polos/.test(label || '')) return 4;
+    if (/Sinkron otomatis/.test(label || '')) return 0;
+    if (/LRCLIB/.test(label || '')) return 1;
+    if (label === 'Caption YouTube') return 2;
+    if (/KuGou/.test(label || '')) return 3;
+    if (/Caption otomatis/.test(label || '')) return 4;
+    if (/polos/.test(label || '')) return 5;
     return -1;
   }
   function lyricCleanTitle(title) {
@@ -436,20 +442,30 @@
                  dur: MODE === 'tv' ? duration : (lastState ? lastState.duration : 0),
                  plain: undefined };
     var cached = lyricCacheGet(song.key);
-    if (cached) {
-      lyricLines = cached.lines && cached.lines.length ? cached.lines : null;
+    if (cached && cached.lines && cached.lines.length) {
+      lyricLines = cached.lines;
       lyricSource = cached.source || '';
       lyricSourceIdx = typeof cached.idx === 'number' ? cached.idx : lyricIdxFromLabel(lyricSource);
-      lyricStatus = lyricLines ? 'ok' : 'notfound';
+      lyricStatus = 'ok';
       lyricRenderStage(true); lyricRenderStatus(); lyricRenderDelay(); lyricShowSource();
+      /* Cache tetap divalidasi ke Sinkron otomatis di latar,
+         termasuk cache alignment sendiri. Hasil server bisa
+         diperbaiki sesudah cache klien tersimpan; tanpa validasi
+         ulang, hasil lama yang salah bertahan selamanya. */
+      lyricAlignUpgrade(lyricCtx, song.key);
       return;
     }
     lyricStatus = 'loading'; lyricSource = '';
     lyricRenderStage(true); lyricRenderStatus(); lyricRenderDelay();
     var seq = ++lyricFetchSeq;
     if (!lyricCtx.q && !song.videoId) { lyricStatus = 'notfound'; lyricRenderStatus(); return; }
+    /* Sinkron otomatis jalan di latar (bisa 15-60 detik lagu baru),
+       rantai lama tampil dulu tanpa layar tunggu. Hasil alignment
+       jadi, label berganti dan posisi melompat benar sendiri. */
+    lyricAlignUpgrade(lyricCtx, song.key);
     lyricChain(lyricCtx).then(function (res) {
       if (seq !== lyricFetchSeq) return;
+      if (lyricSourceIdx === 0 && lyricStatus === 'ok') return;
       lyricLines = res && res.lines.length ? res.lines : null;
       lyricSource = res ? res.source : '';
       lyricSourceIdx = res ? res.idx : -1;
@@ -459,6 +475,7 @@
       if (MODE === 'tv') broadcast();
     }).catch(function () {
       if (seq !== lyricFetchSeq) return;
+      if (lyricSourceIdx === 0 && lyricStatus === 'ok') return;
       lyricStatus = 'error'; lyricSource = '';
       lyricRenderStage(true); lyricRenderStatus();
       if (MODE === 'tv') broadcast();
@@ -581,6 +598,66 @@
       return { t: Math.round(i * span / rows.length * 10) / 10, text: r };
     });
   }
+  /* Alignment lagu baru bisa makan menit-menitan (Hotel California
+     224 detik). Server menahan respons 60 detik lalu membalas
+     pending, klien polling lagi sampai 7 menit. Hasil tersimpan di
+     server per videoId, polling sesudah selesai instan. */
+  function lyricSrcAlign(ctx, shouldContinue) {
+    if (!ctx.song.videoId || !ctx.q) return Promise.resolve(null);
+    var url = '/api/lyric-align?v=' +
+        encodeURIComponent(ctx.song.videoId) + '&q=' +
+        encodeURIComponent(ctx.q) + '&dur=' +
+        Math.round(ctx.dur || 0);
+    var deadline = Date.now() + 420000;
+    function attempt() {
+      if (shouldContinue && !shouldContinue()) return Promise.resolve(null);
+      return fetchTimeout(url, 80000).then(function (r) {
+        if (r.status === 404) return null;   // ditolak server
+        if (!r.ok) throw new Error('http ' + r.status);
+        return r.json();
+      }).then(function (d) {
+        if (!d) return null;
+        if (Array.isArray(d.lines)) {
+          var lines = d.lines.filter(function (ln) {
+            return ln && typeof ln.t === 'number' && ln.text;
+          });
+          return lines.length >= 4
+            ? { lines: lines, source: 'Sinkron otomatis' } : null;
+        }
+        if ((d.pending || d.superseded) && Date.now() < deadline) {
+          return new Promise(function (res) {
+            setTimeout(res, 8000);
+          }).then(attempt);
+        }
+        return null;
+      }).catch(function () {
+        if (Date.now() < deadline &&
+            (!shouldContinue || shouldContinue())) {
+          return new Promise(function (res) {
+            setTimeout(res, 8000);
+          }).then(attempt);
+        }
+        return null;
+      });
+    }
+    return attempt();
+  }
+  /* Upgrade latar ke Sinkron otomatis. Gagal/ditolak diam saja,
+     lirik yang sedang tampil dipertahankan. User pindah sumber
+     manual membatalkan upgrade ini. */
+  function lyricAlignUpgrade(ctx, key) {
+    var aseq = ++lyricAlignSeq;
+    lyricSrcAlign(ctx, function () {
+      return aseq === lyricAlignSeq && key === lyricSongKey;
+    }).then(function (res) {
+      if (!res || aseq !== lyricAlignSeq || key !== lyricSongKey) return;
+      if (lyricSourceIdx === 0 && lyricLines &&
+          JSON.stringify(lyricLines) === JSON.stringify(res.lines)) return;
+      res.idx = 0;
+      lyricNotice = '';
+      lyricApplyResult(res);
+    });
+  }
   function lyricSrcLrclib(q, dur) {
     if (!q) return Promise.resolve(null);
     return lyricFetchJson('https://lrclib.net/api/search?q=' + encodeURIComponent(q), 10000)
@@ -640,15 +717,18 @@
         return lines.length ? { lines: lines, source: 'Lirik polos (tanpa sinkron)' } : null;
       }).catch(function () { return null; });
   }
-  /* Satu langkah sumber di rantai. ctx.plain diisi langkah 0. */
+  /* Satu langkah sumber di rantai. ctx.plain diisi langkah 1. */
   function lyricStep(ctx, idx) {
-    if (idx === 0) return lyricSrcLrclib(ctx.q, ctx.dur).then(function (r) {
+    if (idx === 0) return lyricSrcAlign(ctx, function () {
+      return ctx === lyricCtx;
+    });
+    if (idx === 1) return lyricSrcLrclib(ctx.q, ctx.dur).then(function (r) {
       if (r) ctx.plain = r.plain || '';
       return r && r.synced ? r.synced : null;
     });
-    if (idx === 1) return lyricSrcCaption(ctx.song, 'manual');
-    if (idx === 2) return lyricSrcKugou(ctx.q, ctx.dur);
-    if (idx === 3) return lyricSrcCaption(ctx.song, 'auto');
+    if (idx === 2) return lyricSrcCaption(ctx.song, 'manual');
+    if (idx === 3) return lyricSrcKugou(ctx.q, ctx.dur);
+    if (idx === 4) return lyricSrcCaption(ctx.song, 'auto');
     var plainStep = function () {
       var lines = lyricPlainLines(ctx.plain, ctx.dur);
       if (lines.length) return { lines: lines, source: 'Lirik polos (tanpa sinkron)' };
@@ -671,7 +751,8 @@
     }).catch(function () { return lyricTrySteps(ctx, order.slice(1)); });
   }
   /* Rantai fallback lengkap, urut prioritas user. */
-  function lyricChain(ctx) { return lyricTrySteps(ctx, [0, 1, 2, 3, 4]); }
+  /* Rantai lama tanpa alignment, alignment jalan paralel di latar. */
+  function lyricChain(ctx) { return lyricTrySteps(ctx, [1, 2, 3, 4, 5]); }
   function lyricApplyResult(res) {
     lyricLines = res.lines; lyricSource = res.source; lyricSourceIdx = res.idx;
     lyricStatus = 'ok'; lyricActiveIdx = -2; lyricWordIdx = -2;
@@ -686,12 +767,13 @@
     var song = lyricCurrentSong();
     if (!song || !lyricCtx || lyricNextBusy || lyricStatus === 'loading') return;
     lyricLocalChangeAt = Date.now();
+    lyricAlignSeq++;
     var order = [];
-    for (var i = 1; i <= 5; i++) {
-      var idx = (lyricSourceIdx + i) % 5;
+    for (var i = 1; i <= 6; i++) {
+      var idx = (lyricSourceIdx + i) % 6;
       if (idx !== lyricSourceIdx) order.push(idx);
     }
-    if (lyricSourceIdx < 0) order = [0, 1, 2, 3, 4];
+    if (lyricSourceIdx < 0) order = [0, 1, 2, 3, 4, 5];
     lyricNextBusy = true;
     lyricNotice = 'Mencari sumber lain…';
     lyricRenderStatus();
@@ -715,6 +797,7 @@
   /* TV pindah sumber lewat tombol TV: HP mengikuti langkah yang sama. */
   function lyricGoToSource(idx) {
     if (!lyricCtx || lyricNextBusy || idx === lyricSourceIdx) return;
+    lyricAlignSeq++;
     lyricNextBusy = true; lyricNotice = 'Mencari sumber lain…'; lyricRenderStatus();
     var seq = ++lyricFetchSeq, key = lyricSongKey;
     lyricTrySteps(lyricCtx, [idx]).then(function (res) {

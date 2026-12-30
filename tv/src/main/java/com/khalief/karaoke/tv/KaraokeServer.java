@@ -370,13 +370,15 @@ public class KaraokeServer {
                         "application/json",
                         parent.infoJson(isLoopback(session.getRemoteIpAddress())));
             }
-            if (uri.equals("/api/lyric-captions") || uri.equals("/api/lyric-kugou")) {
+            if (uri.equals("/api/lyric-captions") || uri.equals("/api/lyric-kugou")
+                    || uri.equals("/api/lyric-align")) {
                 if (!parent.searchAllowed(session.getRemoteIpAddress())) {
                     return newFixedLengthResponse(Response.Status.TOO_MANY_REQUESTS,
                             "application/json", "{}");
                 }
-                return uri.equals("/api/lyric-captions")
-                        ? lyricCaptionsProxy(session) : lyricKugouProxy(session);
+                if (uri.equals("/api/lyric-captions")) return lyricCaptionsProxy(session);
+                if (uri.equals("/api/lyric-kugou")) return lyricKugouProxy(session);
+                return lyricAlignProxy(session);
             }
             if (uri.equals("/api/search")) {
                 if (!parent.searchAllowed(session.getRemoteIpAddress())) {
@@ -423,6 +425,10 @@ public class KaraokeServer {
         }
 
         private String fetchText(String urlStr, int maxBytes) {
+            return fetchText(urlStr, maxBytes, 8000);
+        }
+
+        private String fetchText(String urlStr, int maxBytes, int readTimeoutMs) {
             java.net.HttpURLConnection conn = null;
             try {
                 java.net.URL url = new java.net.URL(urlStr);
@@ -431,7 +437,7 @@ public class KaraokeServer {
                 }
                 conn = (java.net.HttpURLConnection) url.openConnection();
                 conn.setConnectTimeout(3000);
-                conn.setReadTimeout(8000);
+                conn.setReadTimeout(readTimeoutMs);
                 conn.setRequestMethod("GET");
                 conn.setRequestProperty("User-Agent", "Mozilla/5.0 KaraokeRemote/1.0");
                 if (conn.getResponseCode() != 200) return null;
@@ -465,6 +471,42 @@ public class KaraokeServer {
                 else b.append(c);
             }
             return b.toString();
+        }
+
+        /* Sinkron otomatis: layanan alignment di Altare. Server
+           menahan respons sampai 60 detik, lewat itu membalas
+           pending dan klien polling lagi (proses lagu baru bisa
+           menit-menitan). Hasil tersimpan per videoId di server,
+           lagu yang sama berikutnya instan. */
+        private Response lyricAlignProxy(IHTTPSession session) {
+            String v = param(session, "v");
+            String q = param(session, "q");
+            String durS = param(session, "dur");
+            long dur = 0;
+            try { dur = Long.parseLong(durS); } catch (Exception ignored) {}
+            if (v == null || !v.matches("[A-Za-z0-9_-]{6,20}")
+                    || q == null || q.trim().isEmpty() || q.length() > 120
+                    || dur < 30 || dur > 900) {
+                return newFixedLengthResponse(Response.Status.BAD_REQUEST,
+                        "application/json", "{}");
+            }
+            try {
+                String url = "https://drive.khaliefk.web.id/karaoke-align/align?v="
+                        + v + "&q=" + java.net.URLEncoder.encode(q.trim(), "UTF-8")
+                        + "&dur=" + dur;
+                String body = fetchText(url, 512 * 1024, 90000);
+                if (body == null || (body.indexOf("\"lines\"") < 0
+                        && body.indexOf("\"pending\"") < 0
+                        && body.indexOf("\"superseded\"") < 0)) {
+                    return newFixedLengthResponse(Response.Status.NOT_FOUND,
+                            "application/json", "{}");
+                }
+                return newFixedLengthResponse(Response.Status.OK,
+                        "application/json", body);
+            } catch (Exception e) {
+                return newFixedLengthResponse(Response.Status.NOT_FOUND,
+                        "application/json", "{}");
+            }
         }
 
         /* kind=manual: caption buatan manusia saja. kind=auto: caption
