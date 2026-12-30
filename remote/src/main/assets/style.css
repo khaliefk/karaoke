@@ -525,6 +525,11 @@ body[data-lyric-style="baris"] .lyric-line.active { color: var(--lyric-acc, #fbb
 .lyric-stage-p .lyric-line { font-size: 20px; max-width: 100%; }
 .lyric-card .lyric-status { font-size: 13px; color: var(--muted); margin-top: 10px; max-width: none; }
 .lyric-set-label { margin-top: 20px; }
+button.lyric-collapse-head { background: none; border: none; padding: 6px 0; cursor: pointer;
+  font-family: inherit; width: 100%; text-align: left; min-height: 44px; }
+.lyric-collapse-head .lyric-chev { margin-left: auto; transition: transform .25s ease; }
+.lyric-collapse-head.open .lyric-chev { transform: rotate(180deg); }
+.lyric-collapse-body { margin-bottom: 4px; }
 .lyric-swatch { width: 42px; height: 42px; min-height: 42px; border-radius: 50%;
   border: 2px solid var(--line); padding: 0; }
 .lyric-swatch.sel { border-color: #fff; box-shadow: 0 0 0 2px rgba(255,255,255,.35), 0 0 14px rgba(255,255,255,.25); }
@@ -553,3 +558,21 @@ body[data-lyric-style="baris"] .lyric-line.active { color: var(--lyric-acc, #fbb
 @media (min-width: 1600px) {
   .lyric-line { font-size: clamp(40px, 6vh, 72px); }
 }
+
+/* Label sumber lirik: kecil, sekilas, lalu tenggelam. */
+.lyric-source { font-size: 12px; color: rgba(255,255,255,.45); text-align: center;
+  margin-top: 6px; min-height: 1em; transition: opacity 1.2s ease; }
+.lyric-source.fade { opacity: 0; }
+.lyric-card .lyric-source { color: var(--muted); text-align: left; }
+
+/* Tombol pindah sumber lirik: ikon next saja, tanpa kotak. */
+.lyric-next { background: none; border: none; color: var(--brand, #22c55e);
+  padding: 10px; cursor: pointer; opacity: .8; line-height: 0;
+  -webkit-tap-highlight-color: transparent; }
+.lyric-next:active { opacity: 1; }
+.lyric-next:disabled { opacity: .25; cursor: default; }
+.lyric-next.busy { opacity: .4; }
+.lyric-next:focus-visible { outline: 2px solid var(--brand, #22c55e); outline-offset: 2px; border-radius: 8px; }
+.lyric-next-tv { position: absolute; right: 4vw; bottom: 4vh; pointer-events: auto; }
+.lyric-next-tv svg { width: 34px; height: 34px; }
+.lyric-next-p { margin-top: 2px; }

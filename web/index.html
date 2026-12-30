@@ -38,6 +38,8 @@
       <div id="lyricTitleTv" class="lyric-title"></div>
       <div id="lyricStageTv" class="lyric-stage"></div>
       <div id="lyricStatusTv" class="lyric-status"></div>
+      <div id="lyricSourceTv" class="lyric-source"></div>
+      <button id="lyricNextTv" class="lyric-next lyric-next-tv" title="Sumber lain" aria-label="Sumber lain"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M6 6l7 6-7 6zM13 6l7 6-7 6z"/></svg></button>
     </div>
     <!-- Lapisan ketuk transparan: ketuk layar memunculkan overlay 5 detik.
          Di bawah now-bar, di atas iframe video (kontrol YouTube mati). -->
@@ -187,7 +189,6 @@
     <div class="queue-head"><span>Download (<span id="downloadCount">0</span>)</span></div>
     <div id="downloadList" class="queue-list"></div>
   </section>
-  <div class="playlist-status">File tersimpan di TV. Ketuk ikon unduh <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"/><path d="m6.5 10.5 5.5 5.5 5.5-5.5"/><path d="M4.5 20h15"/></svg> di hasil pencarian buat mengunduh video ke TV. Ketuk ikon hapus <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg> di file buat menghapusnya.</div>
   </div>
 
   <div id="tabPlaylist" class="hidden">
@@ -217,31 +218,33 @@
     <div id="lyricTitleP" class="lyric-title-p">Belum ada lagu yang diputar</div>
     <div id="lyricStageP" class="lyric-stage lyric-stage-p"></div>
     <div id="lyricStatusP" class="lyric-status"></div>
+    <div id="lyricSourceP" class="lyric-source"></div>
+    <button id="lyricNextP" class="lyric-next lyric-next-p" title="Sumber lain" aria-label="Sumber lain"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M6 6l7 6-7 6zM13 6l7 6-7 6z"/></svg></button>
   </section>
   <section class="np-card">
-    <div class="np-label">GAYA LIRIK</div>
-    <div class="lyric-opt-row" id="lyricStyleRow">
+    <button class="np-label lyric-collapse-head" data-target="lyricStyleRow" aria-expanded="false">GAYA LIRIK<svg class="lyric-chev" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+    <div class="lyric-opt-row lyric-collapse-body hidden" id="lyricStyleRow">
       <button class="btn lyric-opt" data-lyric-style="blok">Blok tebal berwarna</button>
       <button class="btn lyric-opt" data-lyric-style="tebal">Tebal berwarna</button>
       <button class="btn lyric-opt" data-lyric-style="garis">Garis bawah</button>
       <button class="btn lyric-opt" data-lyric-style="glow">Glow</button>
       <button class="btn lyric-opt" data-lyric-style="baris">Per baris</button>
     </div>
-    <div class="np-label lyric-set-label">WARNA AKSEN</div>
-    <div class="lyric-opt-row" id="lyricColorRow"></div>
-    <div class="np-label lyric-set-label">WARNA BACKGROUND</div>
-    <div class="lyric-opt-row" id="lyricBgRow"></div>
+    <button class="np-label lyric-set-label lyric-collapse-head" data-target="lyricColorRow" aria-expanded="false">WARNA AKSEN<svg class="lyric-chev" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+    <div class="lyric-opt-row lyric-collapse-body hidden" id="lyricColorRow"></div>
+    <button class="np-label lyric-set-label lyric-collapse-head" data-target="lyricBgRow" aria-expanded="false">WARNA BACKGROUND<svg class="lyric-chev" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+    <div class="lyric-opt-row lyric-collapse-body hidden" id="lyricBgRow"></div>
     <div class="np-label lyric-set-label">DELAY SINKRON</div>
     <div class="lyric-delay-row">
+      <button class="btn lyric-delay-btn" data-lyric-delay="-5">−5</button>
       <button class="btn lyric-delay-btn" data-lyric-delay="-0.5">−0,5</button>
-      <button class="btn lyric-delay-btn" data-lyric-delay="-0.1">−0,1</button>
-      <span id="lyricDelayVal" class="lyric-delay-val">-3,0 dtk</span>
-      <button class="btn lyric-delay-btn" data-lyric-delay="0.1">+0,1</button>
+      <span id="lyricDelayVal" class="lyric-delay-val">-10,0 dtk</span>
       <button class="btn lyric-delay-btn" data-lyric-delay="0.5">+0,5</button>
+      <button class="btn lyric-delay-btn" data-lyric-delay="5">+5</button>
       <button id="lyricDelayReset" class="btn lyric-delay-btn">Reset</button>
     </div>
-    <input id="lyricDelaySlider" type="range" min="-15000" max="15000" step="100" value="-3000">
-    <div class="np-hint">Geser kalau lirik telat atau kecepatan dari suara, sampai ±15 detik buat intro channel. Default -3,0 detik, tersimpan per lagu.</div>
+    <input id="lyricDelaySlider" type="range" min="-60000" max="60000" step="100" value="-10000">
+    <div class="np-hint">Geser kalau lirik telat atau kecepatan dari suara, sampai ±60 detik buat intro panjang. Default -10,0 detik, tersimpan per lagu.</div>
   </section>
   </div>
 

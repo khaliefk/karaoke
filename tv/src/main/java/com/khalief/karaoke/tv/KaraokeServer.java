@@ -370,6 +370,14 @@ public class KaraokeServer {
                         "application/json",
                         parent.infoJson(isLoopback(session.getRemoteIpAddress())));
             }
+            if (uri.equals("/api/lyric-captions") || uri.equals("/api/lyric-kugou")) {
+                if (!parent.searchAllowed(session.getRemoteIpAddress())) {
+                    return newFixedLengthResponse(Response.Status.TOO_MANY_REQUESTS,
+                            "application/json", "{}");
+                }
+                return uri.equals("/api/lyric-captions")
+                        ? lyricCaptionsProxy(session) : lyricKugouProxy(session);
+            }
             if (uri.equals("/api/search")) {
                 if (!parent.searchAllowed(session.getRemoteIpAddress())) {
                     return newFixedLengthResponse(Response.Status.TOO_MANY_REQUESTS,
@@ -397,6 +405,180 @@ public class KaraokeServer {
                 "https://yt.chocolatemoo53.com",
                 "https://invidious.materialio.us"
             };
+        }
+
+
+        /* ---------- Proxy lirik (v2.2.3) ----------
+           Caption YouTube lewat instance Invidious yang sama dengan
+           pencarian, KuGou langsung (CORS-nya tertutup buat browser,
+           makanya lewat server TV). Semua masukan divalidasi, ukuran
+           jawaban dibatasi, hanya HTTPS ke host yang ditulis di sini. */
+
+        private String param(IHTTPSession session, String name) {
+            try {
+                java.util.List<String> vals = session.getParameters().get(name);
+                if (vals != null && !vals.isEmpty()) return vals.get(0);
+            } catch (Exception ignored) {}
+            return null;
+        }
+
+        private String fetchText(String urlStr, int maxBytes) {
+            java.net.HttpURLConnection conn = null;
+            try {
+                java.net.URL url = new java.net.URL(urlStr);
+                if ("http".equals(url.getProtocol()) && !cleartextAllowed(url.getHost())) {
+                    return null;
+                }
+                conn = (java.net.HttpURLConnection) url.openConnection();
+                conn.setConnectTimeout(3000);
+                conn.setReadTimeout(8000);
+                conn.setRequestMethod("GET");
+                conn.setRequestProperty("User-Agent", "Mozilla/5.0 KaraokeRemote/1.0");
+                if (conn.getResponseCode() != 200) return null;
+                java.io.InputStream in = conn.getInputStream();
+                java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
+                byte[] buf = new byte[8192];
+                int n, total = 0;
+                while ((n = in.read(buf)) != -1) {
+                    total += n;
+                    if (total > maxBytes) return null;
+                    out.write(buf, 0, n);
+                }
+                return out.toString("UTF-8");
+            } catch (Exception e) {
+                return null;
+            } finally {
+                if (conn != null) conn.disconnect();
+            }
+        }
+
+        private static String jsonEsc(String t) {
+            StringBuilder b = new StringBuilder();
+            for (int i = 0; i < t.length(); i++) {
+                char c = t.charAt(i);
+                if (c == '"') b.append("\\\"");
+                else if (c == '\\') b.append("\\\\");
+                else if (c == '\n') b.append("\\n");
+                else if (c == '\r') b.append("\\r");
+                else if (c == '\t') b.append("\\t");
+                else if (c < 0x20) b.append(String.format("\\u%04x", (int) c));
+                else b.append(c);
+            }
+            return b.toString();
+        }
+
+        /* kind=manual: caption buatan manusia saja. kind=auto: caption
+           otomatis saja. Bahasa diutamakan en lalu id (caption terjemahan tidak bisa dinyanyikan). */
+        private Response lyricCaptionsProxy(IHTTPSession session) {
+            String v = param(session, "v");
+            String kind = param(session, "kind");
+            if (v == null || !v.matches("[A-Za-z0-9_-]{6,20}")
+                    || !("manual".equals(kind) || "auto".equals(kind))) {
+                return newFixedLengthResponse(Response.Status.BAD_REQUEST,
+                        "application/json", "{}");
+            }
+            boolean wantAuto = "auto".equals(kind);
+            for (String host : SEARCH_HOSTS) {
+                String list = fetchText(host + "/api/v1/captions/" + v, 256 * 1024);
+                if (list == null || list.indexOf("\"captions\"") < 0) continue;
+                String[] langs = {"en", "id"};
+                for (String lang : langs) {
+                    java.util.regex.Matcher m = java.util.regex.Pattern.compile(
+                        "\\{\\s*\"label\"\\s*:\\s*\"([^\"]+)\"\\s*,\\s*\"languageCode\"\\s*:\\s*\""
+                        + lang + "(?:-[A-Za-z]+)?\"\\s*,\\s*\"url\"\\s*:\\s*\"([^\"]+)\"")
+                        .matcher(list);
+                    while (m.find()) {
+                        String label = m.group(1);
+                        boolean isAuto = label.toLowerCase().contains("auto-generated");
+                        if (isAuto != wantAuto) continue;
+                        String path = m.group(2).replace("\\/", "/");
+                        if (!path.startsWith("/api/v1/captions/")) continue;
+                        String vtt = fetchText(host + path, 512 * 1024);
+                        if (vtt == null || !vtt.contains("-->")) continue;
+                        String body = "{\"label\":\"" + jsonEsc(label)
+                                + "\",\"auto\":" + isAuto
+                                + ",\"vtt\":\"" + jsonEsc(vtt) + "\"}";
+                        return newFixedLengthResponse(Response.Status.OK,
+                                "application/json", body);
+                    }
+                }
+                /* Bahasa lain apa pun, asal jenisnya cocok. */
+                java.util.regex.Matcher m2 = java.util.regex.Pattern.compile(
+                    "\\{\\s*\"label\"\\s*:\\s*\"([^\"]+)\"[^}]*\"url\"\\s*:\\s*\"([^\"]+)\"")
+                    .matcher(list);
+                while (m2.find()) {
+                    String label = m2.group(1);
+                    boolean isAuto = label.toLowerCase().contains("auto-generated");
+                    if (isAuto != wantAuto) continue;
+                    String path = m2.group(2).replace("\\/", "/");
+                    if (!path.startsWith("/api/v1/captions/")) continue;
+                    String vtt = fetchText(host + path, 512 * 1024);
+                    if (vtt == null || !vtt.contains("-->")) continue;
+                    String body = "{\"label\":\"" + jsonEsc(label)
+                            + "\",\"auto\":" + isAuto
+                            + ",\"vtt\":\"" + jsonEsc(vtt) + "\"}";
+                    return newFixedLengthResponse(Response.Status.OK,
+                            "application/json", body);
+                }
+            }
+            return newFixedLengthResponse(Response.Status.NOT_FOUND,
+                    "application/json", "{}");
+        }
+
+        private Response lyricKugouProxy(IHTTPSession session) {
+            String q = param(session, "q");
+            String durS = param(session, "dur");
+            if (q == null || q.trim().isEmpty() || q.length() > 120) {
+                return newFixedLengthResponse(Response.Status.BAD_REQUEST,
+                        "text/plain", "");
+            }
+            long durMs = 0;
+            try { durMs = Long.parseLong(durS) * 1000L; } catch (Exception ignored) {}
+            try {
+                String kw = java.net.URLEncoder.encode(q.trim(), "UTF-8");
+                String search = fetchText("https://lyrics.kugou.com/search?ver=1&man=yes"
+                        + "&client=mobi&keyword=" + kw + "&duration=" + durMs, 512 * 1024);
+                if (search == null) throw new Exception("search");
+                java.util.regex.Matcher m = java.util.regex.Pattern.compile(
+                    "\"id\"\\s*:\\s*\"?(\\d+)\"?,\\s*\"product_from\"[^}]*?\"accesskey\"\\s*:\\s*\"([A-Za-z0-9]+)\"")
+                    .matcher(search);
+                if (!m.find()) throw new Exception("no candidate");
+                String dl = fetchText("https://lyrics.kugou.com/download?ver=1&client=pc"
+                        + "&id=" + m.group(1) + "&accesskey=" + m.group(2)
+                        + "&fmt=lrc&charset=utf8", 512 * 1024);
+                if (dl == null) throw new Exception("download");
+                String lrc = dl;
+                java.util.regex.Matcher cm = java.util.regex.Pattern.compile(
+                    "\"content\"\\s*:\\s*\"([A-Za-z0-9+/=\\r\\n]+)\"").matcher(dl);
+                if (cm.find()) {
+                    byte[] raw = base64Decode(cm.group(1));
+                    if (raw != null) lrc = new String(raw, "UTF-8");
+                }
+                if (!lrc.contains("[")) throw new Exception("not lrc");
+                return newFixedLengthResponse(Response.Status.OK, "text/plain", lrc);
+            } catch (Exception e) {
+                return newFixedLengthResponse(Response.Status.NOT_FOUND,
+                        "text/plain", "");
+            }
+        }
+
+        private static byte[] base64Decode(String s) {
+            String alpha = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+            java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
+            int acc = 0, bits = 0;
+            for (int i = 0; i < s.length(); i++) {
+                char c = s.charAt(i);
+                if (c == '=') break;
+                int v = alpha.indexOf(c);
+                if (v < 0) continue;
+                acc = (acc << 6) | v;
+                bits += 6;
+                if (bits >= 8) {
+                    bits -= 8;
+                    out.write((acc >> bits) & 0xff);
+                }
+            }
+            return out.toByteArray();
         }
 
         private Response searchProxy(IHTTPSession session) {
