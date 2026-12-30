@@ -15,6 +15,12 @@
 
 Dua aplikasi Android untuk karaoke di rumah. TV menampilkan video dan suara. HP jadi remote.
 
+<p align="center">
+  <img src="docs/screenshots/remote-home.jpg" alt="B.O.K Remote, sedang diputar" width="240">
+  <img src="docs/screenshots/remote-musik.jpg" alt="B.O.K Remote, cari lagu" width="240">
+  <img src="docs/screenshots/remote-lirik.jpg" alt="B.O.K Remote, mode lirik" width="240">
+</p>
+
 - **B.O.K TV** (`com.khalief.karaoke.tv`): layar display di TV. Video karaoke YouTube tampil fullscreen, suara keluar dari TV. Tidak ada menu di TV, cuma layar tunggu berisi QR dan kode 6 digit.
 - **B.O.K Remote** (`com.khalief.karaoke.remote`): remote di HP. Cari lagu, pilih lagu, antrean, putar, jeda, lanjut, sebelumnya, berikutnya, putar ulang, dan volume. HP tidak memutar suara atau video sama sekali, semua suara dan video hanya di TV.
 
